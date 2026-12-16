@@ -66,10 +66,16 @@ export function ContactForm() {
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <div className="field">
           <label htmlFor="name">Name</label>
-          <input id="name" name="name" autoComplete="name" required />
+          <input
+            id="name"
+            name="name"
+            autoComplete="name"
+            enterKeyHint="next"
+            required
+          />
         </div>
         <div className="field">
           <label htmlFor="email">Work email</label>
@@ -77,7 +83,11 @@ export function ContactForm() {
             id="email"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="next"
             required
           />
         </div>
@@ -89,11 +99,12 @@ export function ContactForm() {
           id="organisation"
           name="organisation"
           autoComplete="organization"
+          enterKeyHint="next"
           required
         />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         <div className="field">
           <label htmlFor="siteType">Site type</label>
           <select id="siteType" name="siteType" required defaultValue="">
@@ -112,6 +123,8 @@ export function ContactForm() {
           <input
             id="location"
             name="location"
+            autoComplete="address-level2"
+            enterKeyHint="next"
             placeholder="e.g. Jurong West / CBD"
             required
           />
@@ -124,6 +137,7 @@ export function ContactForm() {
           id="message"
           name="message"
           required
+          enterKeyHint="send"
           placeholder="Foot traffic, preferred placement, menu needs (e.g. nut-free)…"
         />
       </div>
@@ -131,7 +145,7 @@ export function ContactForm() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button
           type="submit"
-          className="btn btn-dark"
+          className="btn btn-dark btn-stack"
           disabled={status === "submitting"}
         >
           {status === "submitting" ? "Sending…" : "Request a free trial"}
@@ -140,7 +154,7 @@ export function ContactForm() {
           href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
             "Hi StockPoint — I’d like to ask about a free trial for our site.",
           )}`}
-          className="btn btn-outline"
+          className="btn btn-outline btn-stack"
           target="_blank"
           rel="noopener noreferrer"
         >
