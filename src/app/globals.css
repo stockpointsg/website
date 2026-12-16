@@ -52,6 +52,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-sora), "Sora", sans-serif;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 a {
@@ -210,6 +211,19 @@ a {
   letter-spacing: 0.01em;
   transition: transform 0.25s ease, background 0.25s ease, color 0.25s ease,
     box-shadow 0.25s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Full-bleed stacked CTAs on narrow screens */
+.btn-stack {
+  width: 100%;
+}
+
+@media (min-width: 480px) {
+  .btn-stack {
+    width: auto;
+  }
 }
 
 .btn:hover {
@@ -271,13 +285,19 @@ a {
 .field select,
 .field textarea {
   width: 100%;
+  max-width: 100%;
   border: 1px solid color-mix(in srgb, var(--royal) 22%, white);
   background: rgba(255, 255, 255, 0.82);
   border-radius: 0.85rem;
   padding: 0.85rem 1rem;
+  /* 16px+ avoids iOS focus zoom */
   font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
   color: var(--ink);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .field input:focus,
@@ -294,12 +314,81 @@ a {
 }
 
 .section-pad {
-  padding-block: 4.25rem;
+  padding-block: 3.25rem;
 }
 
 @media (min-width: 768px) {
   .section-pad {
     padding-block: 5.75rem;
+  }
+}
+
+/* FAQ accordion — large tap targets, no native marker */
+.faq-summary {
+  cursor: pointer;
+  list-style: none;
+  display: block;
+  padding-block: 0.35rem;
+  min-height: 2.75rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.faq-summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-summary::marker {
+  content: "";
+}
+
+.faq-icon {
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--orange);
+  transition: transform 0.2s ease;
+}
+
+.group[open] > .faq-summary .faq-icon {
+  transform: rotate(45deg);
+}
+
+/* Sticky header safe-area for notched phones */
+.site-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.site-footer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.brand-slot {
+  container-type: inline-size;
+  container-name: brand;
+  width: 100%;
+  min-width: 0;
+}
+
+.brand-wordmark {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  /* Fit STOCKPOINT (wide Syne caps) inside the content column */
+  font-size: clamp(1.4rem, 8.55cqi, 5.75rem);
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+@media (min-width: 768px) {
+  .brand-wordmark {
+    letter-spacing: -0.02em;
   }
 }
 
@@ -316,7 +405,8 @@ a {
     animation: none !important;
   }
 
-  .btn {
+  .btn,
+  .faq-icon {
     transition: none;
   }
 }
