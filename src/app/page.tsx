@@ -1,8 +1,15 @@
-import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactForm } from "@/components/ContactForm";
 import { HostTools } from "@/components/HostTools";
+import {
+  FloatingStickyBar,
+  KineticTextReveal,
+  RevealOnScroll,
+  ScrollProgressRail,
+  ScrollScrubTimeline,
+  StickyHeroStage,
+} from "@/components/motion";
 import {
   benefits,
   faqs,
@@ -28,248 +35,214 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+const rolloutSteps = steps.map((step) => ({
+  title: step.title,
+  body: step.copy,
+}));
+
 export default function HomePage() {
   return (
-    <div id="top">
-      {/* 1. Hero */}
-      <section className="atmosphere relative">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-10 pt-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] md:gap-10 md:px-8 md:pb-12 md:pt-10">
-          <div className="relative z-10 min-w-0">
-            <p className="rise text-xs font-semibold uppercase tracking-[0.22em] text-teal-soft/90 sm:text-sm">
-              {site.tagline}
-            </p>
-            <h1 className="rise rise-delay-1 font-display mt-3 text-[clamp(2rem,3.6vw,3.15rem)] font-extrabold leading-[1.06] tracking-[-0.025em] text-foam">
-              Smart vending.
-              <br />
-              Zero setup cost.
-            </h1>
-            <p className="rise rise-delay-2 mt-4 max-w-xl text-base leading-relaxed text-foam/85 md:text-lg">
-              Free-trial cashless snacks &amp; chilled drinks for Singapore host
-              sites — delivered, stocked, and managed end-to-end by our local
-              team.
-            </p>
+    <>
+      <ScrollProgressRail />
 
-            <div className="rise rise-delay-3 mt-6 flex flex-wrap items-center gap-3">
-              <a href="#contact" className="btn btn-primary">
-                Request a free trial
-              </a>
-              <a
-                href={whatsappHref()}
-                className="btn btn-ghost"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp {site.whatsappShort}
-              </a>
-            </div>
+      {/* 1. Dark Keynote Hero Stage (#top, #000000) */}
+      <StickyHeroStage
+        eyebrow={site.tagline}
+        headline={"Smart vending.\nZero setup cost."}
+        subheadline="Free-trial cashless snacks & chilled drinks for Singapore host sites — delivered, stocked, and managed end-to-end by our local team."
+        primaryCta={{ label: "Request a free trial", href: "#contact" }}
+        secondaryCta={{
+          label: `WhatsApp ${site.whatsappShort}`,
+          href: whatsappHref(),
+          external: true,
+        }}
+        metaNote={`${site.legalName} · Singapore`}
+        imageSrc="/brand/stockpoint-mascot.jpg"
+        imageAlt="StockPoint mascot — friendly cashless combo vending machine"
+        captionTitle="6-tray snack & drink combo"
+        captionSub="13A plug · Cashless"
+        stats={highlights}
+      />
 
-            <p className="rise rise-delay-3 mt-4 text-sm text-foam/70">
-              {site.legalName} · Singapore
-            </p>
-          </div>
-
-          <div className="relative flex justify-center md:justify-end">
-            <figure className="mascot-float w-full max-w-[360px] overflow-hidden rounded-3xl bg-white/10 p-2.5 shadow-[0_28px_64px_rgba(6,16,46,0.42)] ring-1 ring-white/20 backdrop-blur-sm">
-              <div className="overflow-hidden rounded-[1.25rem]">
-                <Image
-                  src="/brand/stockpoint-mascot.jpg"
-                  alt="StockPoint mascot — friendly cashless combo vending machine"
-                  width={1024}
-                  height={1024}
-                  priority
-                  sizes="(max-width: 768px) 90vw, 360px"
-                  className="block aspect-square w-full object-cover"
-                />
-              </div>
-              <figcaption className="flex items-center justify-between gap-3 px-3 pb-1 pt-2.5 text-xs font-medium text-foam/85">
-                <span>6-tray snack &amp; drink combo</span>
-                <span className="text-teal-soft">13A plug · Cashless</span>
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-
-        {/* At-a-glance specs strip */}
-        <div className="border-t border-white/12 bg-[#081744]/55 backdrop-blur-sm">
-          <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-5 px-5 py-5 md:grid-cols-4 md:px-8">
-            {highlights.map((item) => (
-              <div key={item.label} className="min-w-0">
-                <dt className="text-xs font-medium text-foam/65">
-                  {item.label}
-                </dt>
-                <dd className="font-display mt-1 text-2xl font-extrabold tracking-tight text-foam md:text-3xl">
-                  {item.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+      {/* 2. Editorial Statement Bridge (#ffffff) */}
+      <section className="apple-tile-light py-20 sm:py-28 lg:py-32">
+        <div className="apple-container">
+          <KineticTextReveal
+            eyebrow="Built for Singapore host sites"
+            tone="light"
+            text="Zero setup cost. Six trays of curated snacks and chilled drinks. 100% cashless checkout — delivered, stocked, and managed end-to-end by our Singapore team."
+            highlightWords={[
+              "Zero",
+              "setup",
+              "cost",
+              "100%",
+              "cashless",
+              "Singapore",
+            ]}
+          />
         </div>
       </section>
 
-      {/* 2. How it works */}
+      {/* 3. How It Works (#how-it-works, #272729) */}
       <section
         id="how-it-works"
-        className="section-pad scroll-mt-20 bg-foam"
+        className="apple-tile-dark py-20 sm:py-24 lg:py-28"
       >
-        <div className="reveal-on-scroll mx-auto max-w-6xl px-5 md:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-royal">
-            Simple rollout
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl">
-            How it works
-          </h2>
-          <p className="mt-3 max-w-2xl text-base text-ink-soft/80 md:text-lg">
-            Four steps from first chat to a machine your people actually use.
-          </p>
-          <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step, index) => (
-              <li key={step.title} className="surface-card p-6">
-                <div className="flex items-center gap-3">
-                  <span className="font-display inline-flex h-8 w-8 items-center justify-center rounded-full bg-teal-soft text-sm font-bold text-royal-ink">
-                    {index + 1}
-                  </span>
-                  <span className="text-xs font-semibold uppercase tracking-[0.16em] text-royal">
-                    Step {index + 1}
-                  </span>
-                </div>
-                <h3 className="font-display mt-4 text-xl font-bold text-ink">
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft/80">
-                  {step.copy}
-                </p>
-              </li>
-            ))}
-          </ol>
+        <div className="apple-container-wide">
+          <ScrollScrubTimeline
+            eyebrow="Simple rollout"
+            title="How it works"
+            subtitle="Four steps from first chat to a machine your people actually use."
+            steps={rolloutSteps}
+            tone="dark"
+          />
         </div>
       </section>
 
-      {/* 3. Benefits */}
+      {/* 4. Benefits (#benefits, #f5f5f7) */}
       <section
         id="benefits"
-        className="section-pad scroll-mt-20 bg-mist/55"
+        className="apple-tile-parchment py-20 sm:py-24 lg:py-28"
       >
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-royal">
-            Why host with StockPoint
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl">
-            Benefits for host sites
-          </h2>
-          <p className="mt-3 max-w-2xl text-base text-ink-soft/80 md:text-lg">
-            Collaborative placement — not a faceless vendor drop-off.
-          </p>
-          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {benefits.map((item, index) => (
-              <article key={item.title} className="surface-card p-6">
-                <p className="font-display text-xs font-bold tracking-[0.14em] text-teal-deep">
-                  0{index + 1}
-                </p>
-                <h3 className="font-display mt-2.5 text-xl font-bold text-ink">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-soft/80 md:text-[0.95rem]">
-                  {item.copy}
-                </p>
-              </article>
-            ))}
+        <div className="apple-container-wide">
+          <div className="max-w-2xl">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+              Why host with StockPoint
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
+              Benefits for host sites
+            </h2>
+            <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
+              Collaborative placement — not a faceless vendor drop-off.
+            </p>
           </div>
-        </div>
-      </section>
 
-      {/* 4. Who we serve */}
-      <section
-        id="who-we-serve"
-        className="section-pad scroll-mt-20 bg-foam"
-      >
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-royal">
-            Across Singapore
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl">
-            Who we serve
-          </h2>
-          <p className="mt-3 max-w-2xl text-base text-ink-soft/80 md:text-lg">
-            Built for facility, estate, leasing, and admin managers. Open a
-            segment page for tailored copy, or jump to the site-fit quiz.
-          </p>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {segments.map((item) => (
-              <article
-                key={item.slug}
-                className="surface-card group flex flex-col justify-between p-6"
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {benefits.map((item, index) => (
+              <RevealOnScroll
+                key={item.title}
+                delayMs={index * 70}
+                className="h-full"
               >
-                <div>
-                  <h3 className="font-display text-lg font-bold text-ink">
+                <article className="apple-card flex h-full flex-col p-6 sm:p-7">
+                  <p className="text-[12px] font-semibold tabular-nums tracking-[-0.01em] text-[#0066cc]">
+                    0{index + 1}
+                  </p>
+                  <h3 className="mt-3 text-[21px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#1d1d1f]">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-soft/80">
+                  <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
                     {item.copy}
                   </p>
-                </div>
-                <Link
-                  href={`/for/${item.slug}`}
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-royal transition-colors hover:text-orange"
-                >
-                  <span>Open segment page</span>
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </article>
+                </article>
+              </RevealOnScroll>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Site-fit quiz + walk booking */}
+      {/* 5. Who We Serve (#who-we-serve, #000000 dark gallery tile) */}
       <section
-        id="site-fit"
-        className="section-pad scroll-mt-24 bg-mist/55"
+        id="who-we-serve"
+        className="bg-[#000000] py-20 text-[#ffffff] sm:py-24 lg:py-28"
       >
-        <div
-          id="book-walk"
-          className="mx-auto max-w-6xl scroll-mt-24 px-5 md:px-8"
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-royal">
-            Qualify &amp; schedule
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl">
-            Check fit or book a walk
-          </h2>
-          <p className="mt-3 max-w-2xl text-base text-ink-soft/80 md:text-lg">
-            Self-qualify in under a minute, or pick a Tue–Thu afternoon slot for
-            a 20-minute site walk. Answers feed our CRM and 14-day nurture
-            checklist.
-          </p>
-          <div className="mt-10">
-            <HostTools />
+        <div className="apple-container-wide">
+          <div className="max-w-2xl">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#2997ff]">
+              Across Singapore
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#ffffff]">
+              Who we serve
+            </h2>
+            <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#cccccc] sm:text-[19px]">
+              Built for facility, estate, leasing, and admin managers. Open a
+              segment page for tailored copy, or jump to the{" "}
+              <a href="#site-fit" className="apple-link-dark">
+                site-fit quiz
+              </a>
+              .
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {segments.map((item, index) => (
+              <RevealOnScroll
+                key={item.slug}
+                delayMs={index * 70}
+                className="h-full"
+              >
+                <article className="flex h-full flex-col justify-between rounded-[18px] border border-white/[0.12] bg-[#1d1d1f] p-6 sm:p-7">
+                  <div>
+                    <h3 className="text-[21px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#ffffff]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#cccccc]">
+                      {item.copy}
+                    </p>
+                  </div>
+                  <div className="mt-6">
+                    <Link
+                      href={`/for/${item.slug}`}
+                      className="apple-link-dark inline-flex min-h-[44px] items-center gap-1 text-[17px] font-normal leading-[1.24] tracking-[-0.022em]"
+                    >
+                      <span>Explore</span>
+                      <span aria-hidden="true">›</span>
+                    </Link>
+                  </div>
+                </article>
+              </RevealOnScroll>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 5. Sample menu */}
+      {/* 6. Host Tools: Site-fit quiz + walk booking (#site-fit & #book-walk, #f5f5f7) */}
       <section
-        id="menu"
-        className="section-pad scroll-mt-20 bg-royal-ink text-foam"
+        id="site-fit"
+        className="apple-tile-parchment py-20 sm:py-24 lg:py-28"
       >
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
+        <div id="book-walk" className="apple-container-wide">
+          <div className="max-w-2xl">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+              Qualify &amp; schedule
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
+              Check fit or book a walk
+            </h2>
+            <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
+              Self-qualify in under a minute, or pick a Tue–Thu afternoon slot
+              for a 20-minute site walk. Answers feed our CRM and 14-day nurture
+              checklist.
+            </p>
+          </div>
+
+          <RevealOnScroll className="mt-10">
+            <HostTools />
+          </RevealOnScroll>
+        </div>
+      </section>
+
+      {/* 7. Sample Menu Spec Sheet (#menu, #ffffff) */}
+      <section id="menu" className="apple-tile-light py-20 sm:py-24 lg:py-28">
+        <div className="apple-container-wide">
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">
+            <div className="max-w-2xl">
+              <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
                 Tailored to your foot traffic
               </p>
-              <h2 className="font-display mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+              <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
                 Sample menu preview
               </h2>
-              <p className="mt-3 max-w-2xl text-base text-foam/80 md:text-lg">
+              <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
                 Curated per site from snacks and chilled drinks — adjusted on
                 sales and feedback. Special menus (e.g. nut-free for schools)
                 available from day one.
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="shrink-0">
               <a
                 href={site.docs.menu.href}
-                className="btn btn-ghost"
+                className="apple-btn-primary"
                 download={site.docs.menu.filename}
               >
                 {site.docs.menu.label} (PDF)
@@ -277,99 +250,153 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-6 md:p-7">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">
-                Snacks
-              </h3>
-              <ul className="mt-5 divide-y divide-white/10">
-                {menuCategories.snacks.map((item) => (
-                  <li key={item.name} className="py-3.5 first:pt-0 last:pb-0">
-                    <p className="font-semibold text-foam">{item.name}</p>
-                    <p className="mt-1 text-sm text-foam/70">{item.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <div className="mt-12 grid gap-10 md:grid-cols-2 md:gap-12">
+            <RevealOnScroll>
+              <div className="border-t border-[#e0e0e0] pt-6">
+                <h3 className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+                  Snacks
+                </h3>
+                <ul className="mt-4 divide-y divide-[#e0e0e0] border-b border-[#e0e0e0]">
+                  {menuCategories.snacks.map((item) => (
+                    <li key={item.name} className="py-5">
+                      <p className="text-[17px] font-semibold leading-[1.24] tracking-[-0.022em] text-[#1d1d1f]">
+                        {item.name}
+                      </p>
+                      <p className="mt-1.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
+                        {item.detail}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </RevealOnScroll>
 
-            <div className="rounded-2xl border border-white/12 bg-white/[0.04] p-6 md:p-7">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">
-                Chilled drinks
-              </h3>
-              <ul className="mt-5 divide-y divide-white/10">
-                {menuCategories.drinks.map((item) => (
-                  <li key={item.name} className="py-3.5 first:pt-0 last:pb-0">
-                    <p className="font-semibold text-foam">{item.name}</p>
-                    <p className="mt-1 text-sm text-foam/70">{item.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <RevealOnScroll delayMs={90}>
+              <div className="border-t border-[#e0e0e0] pt-6">
+                <h3 className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+                  Chilled drinks
+                </h3>
+                <ul className="mt-4 divide-y divide-[#e0e0e0] border-b border-[#e0e0e0]">
+                  {menuCategories.drinks.map((item) => (
+                    <li key={item.name} className="py-5">
+                      <p className="text-[17px] font-semibold leading-[1.24] tracking-[-0.022em] text-[#1d1d1f]">
+                        {item.name}
+                      </p>
+                      <p className="mt-1.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
+                        {item.detail}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </RevealOnScroll>
           </div>
         </div>
       </section>
 
-      {/* Downloads */}
+      {/* 8. Shareable PDFs (#assets, #252527 dark tile) */}
       <section
         id="assets"
-        className="scroll-mt-20 border-y border-royal/10 bg-mist/50 py-12"
+        className="apple-tile-dark-3 py-16 sm:py-20 lg:py-24"
       >
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 md:flex-row md:items-center md:justify-between md:px-8">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-ink">
+        <div className="apple-container-wide">
+          <div className="max-w-2xl">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#2997ff]">
+              Shareable documents
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#ffffff]">
               Shareable PDFs for your team
             </h2>
-            <p className="mt-2 text-sm text-ink-soft/80 md:text-base">
+            <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#cccccc]">
               Forward our one-page company overview and sample menu preview to
               your committee or management office.
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <a
-              href={site.docs.overview.href}
-              className="btn btn-dark"
-              download={site.docs.overview.filename}
-            >
-              {site.docs.overview.label}
-            </a>
-            <a
-              href={site.docs.menu.href}
-              className="btn btn-outline"
-              download={site.docs.menu.filename}
-            >
-              {site.docs.menu.label}
-            </a>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            <RevealOnScroll className="h-full">
+              <article className="apple-card-dark flex h-full flex-col justify-between p-6 sm:p-8">
+                <div>
+                  <p className="text-[12px] font-semibold tracking-[-0.01em] text-[#2997ff]">
+                    PDF · {site.docs.overview.filename}
+                  </p>
+                  <h3 className="mt-3 text-[21px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#ffffff]">
+                    One-page company overview
+                  </h3>
+                  <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#cccccc]">
+                    Free-trial placement model, 6-tray cashless hardware specs,
+                    and rollout process ready to share with facilities and
+                    leasing teams.
+                  </p>
+                </div>
+                <div className="mt-6">
+                  <a
+                    href={site.docs.overview.href}
+                    className="apple-btn-primary"
+                    download={site.docs.overview.filename}
+                  >
+                    {site.docs.overview.label}
+                  </a>
+                </div>
+              </article>
+            </RevealOnScroll>
+
+            <RevealOnScroll delayMs={90} className="h-full">
+              <article className="apple-card-dark flex h-full flex-col justify-between p-6 sm:p-8">
+                <div>
+                  <p className="text-[12px] font-semibold tracking-[-0.01em] text-[#2997ff]">
+                    PDF · {site.docs.menu.filename}
+                  </p>
+                  <h3 className="mt-3 text-[21px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#ffffff]">
+                    Sample menu preview
+                  </h3>
+                  <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#cccccc]">
+                    Representative snacks and chilled drinks curated per host
+                    site — including nut-free and healthier-choice options from
+                    day one.
+                  </p>
+                </div>
+                <div className="mt-6">
+                  <a
+                    href={site.docs.menu.href}
+                    className="apple-btn-secondary-dark"
+                    download={site.docs.menu.filename}
+                  >
+                    {site.docs.menu.label}
+                  </a>
+                </div>
+              </article>
+            </RevealOnScroll>
           </div>
         </div>
       </section>
 
-      {/* 6. FAQ */}
-      <section id="faq" className="section-pad scroll-mt-20 bg-foam">
-        <div className="mx-auto max-w-3xl px-5 md:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-royal">
-            Common questions
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl">
-            FAQ
-          </h2>
-          <div className="mt-8 space-y-3">
+      {/* 9. FAQ (#faq, #ffffff) */}
+      <section id="faq" className="apple-tile-light py-20 sm:py-24 lg:py-28">
+        <div className="apple-container">
+          <div>
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+              Common questions
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">FAQ</h2>
+          </div>
+
+          <div className="mt-10 border-t border-[#e0e0e0]">
             {faqs.map((item) => (
               <details
                 key={item.q}
-                className="group rounded-2xl border border-royal/12 bg-white/85 px-6 py-4 transition-colors open:border-royal/25 open:bg-white"
+                className="group border-b border-[#e0e0e0]"
               >
-                <summary className="cursor-pointer list-none font-display text-lg font-bold text-ink marker:content-none">
-                  <span className="flex items-center justify-between gap-4">
-                    <span>{item.q}</span>
-                    <span
-                      aria-hidden="true"
-                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-mist text-lg font-semibold text-royal transition-transform duration-200 group-open:rotate-45 group-open:bg-orange group-open:text-white"
-                    >
-                      +
-                    </span>
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-6 py-5 text-[19px] font-semibold leading-[1.24] tracking-[-0.015em] text-[#1d1d1f] marker:content-none sm:text-[21px] [&::-webkit-details-marker]:hidden">
+                  <span>{item.q}</span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[24px] font-light leading-none text-[#0066cc] transition-transform duration-200 group-open:rotate-45"
+                  >
+                    +
                   </span>
                 </summary>
-                <p className="mt-3 pr-8 text-sm leading-relaxed text-ink-soft/85 md:text-base">
+                <p className="pb-6 pr-8 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
                   {item.a}
                 </p>
               </details>
@@ -378,56 +405,71 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7. Contact */}
-      <section id="contact" className="section-pad scroll-mt-20 bg-mist/55">
-        <div className="reveal-on-scroll mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-[0.88fr_1.12fr] md:items-start md:px-8">
+      {/* 10. Contact (#contact, #f5f5f7 parchment tile) */}
+      <section
+        id="contact"
+        className="apple-tile-parchment py-20 sm:py-24 lg:py-28"
+      >
+        <div className="apple-container-wide grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-royal">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
               Get started
             </p>
-            <h2 className="font-display mt-2 text-3xl font-bold tracking-tight text-ink md:text-4xl">
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
               Request a free trial
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-ink-soft/85">
+            <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
               Tell us about your site and foot traffic. We’ll follow up from{" "}
-              <a
-                href={`mailto:${site.email}`}
-                className="font-semibold text-royal underline-offset-4 hover:underline"
-              >
+              <a href={`mailto:${site.email}`} className="apple-link">
                 {site.email}
               </a>{" "}
               to arrange a quick site check — or message us directly on
               WhatsApp.
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <a
                 href={whatsappHref()}
-                className="btn btn-primary"
+                className="apple-btn-primary"
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 WhatsApp {site.whatsappDisplay}
               </a>
+              <a href={`mailto:${site.email}`} className="apple-btn-secondary">
+                Email us
+              </a>
             </div>
 
-            <dl className="mt-8 space-y-3 border-t border-royal/12 pt-6 text-sm">
+            <dl className="mt-10 space-y-3.5 border-t border-[#e0e0e0] pt-6 text-[14px] leading-[1.43] tracking-[-0.015em]">
               <div className="flex justify-between gap-4">
-                <dt className="text-ink-soft/70">Company</dt>
-                <dd className="font-medium text-ink">{site.legalName}</dd>
+                <dt className="font-normal text-[#7a7a7a]">Company</dt>
+                <dd className="font-semibold text-[#1d1d1f]">
+                  {site.legalName}
+                </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-ink-soft/70">Location</dt>
-                <dd className="font-medium text-ink">Singapore</dd>
+                <dt className="font-normal text-[#7a7a7a]">Location</dt>
+                <dd className="font-semibold text-[#1d1d1f]">Singapore</dd>
               </div>
             </dl>
           </div>
 
-          <div className="rounded-2xl border border-royal/12 bg-white/95 p-6 shadow-[0_16px_44px_rgba(11,31,92,0.06)] md:p-8">
+          <RevealOnScroll>
             <ContactForm />
-          </div>
+          </RevealOnScroll>
         </div>
       </section>
-    </div>
+
+      <FloatingStickyBar
+        label="Smart vending · $0 setup cost"
+        primaryCta={{ label: "Free trial", href: "#contact" }}
+        secondaryCta={{
+          label: "WhatsApp",
+          href: whatsappHref(),
+          external: true,
+        }}
+      />
+    </>
   );
 }

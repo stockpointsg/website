@@ -12,46 +12,104 @@ export default function OpenGraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
-          justifyContent: "flex-end",
-          padding: 72,
-          background:
-            "linear-gradient(160deg, #0b1f5c 0%, #1639a8 40%, #0e7f8f 100%)",
-          color: "#f4fbff",
-          fontFamily: "sans-serif",
+          padding: 48,
+          backgroundColor: "#000000",
+          color: "#ffffff",
+          fontFamily:
+            "-apple-system, BlinkMacSystemFont, Helvetica Neue, Helvetica, Arial, sans-serif",
         }}
       >
         <div
           style={{
-            fontSize: 26,
-            letterSpacing: 5,
-            textTransform: "uppercase",
-            color: "#1ec8c8",
-            marginBottom: 20,
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: 64,
+            backgroundColor: "#1d1d1f",
+            border: "1px solid rgba(255, 255, 255, 0.14)",
+            borderRadius: 24,
           }}
         >
-          Smart Vending · Singapore
-        </div>
-        <div
-          style={{
-            fontSize: 92,
-            fontWeight: 800,
-            letterSpacing: -2,
-            lineHeight: 0.95,
-          }}
-        >
-          STOCKPOINT
-        </div>
-        <div
-          style={{
-            marginTop: 24,
-            fontSize: 28,
-            maxWidth: 780,
-            color: "rgba(244,251,255,0.82)",
-            lineHeight: 1.35,
-          }}
-        >
-          Free-trial cashless snacks &amp; chilled drinks for host sites
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              width: "100%",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 22,
+                fontWeight: 600,
+                letterSpacing: -0.2,
+                color: "#2997ff",
+              }}
+            >
+              Smart Vending · Singapore
+            </div>
+            <div
+              style={{
+                fontSize: 18,
+                fontWeight: 400,
+                color: "#cccccc",
+              }}
+            >
+              stockpoint.sg
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            <div
+              style={{
+                fontSize: 88,
+                fontWeight: 700,
+                letterSpacing: -2.4,
+                lineHeight: 1.02,
+                color: "#ffffff",
+              }}
+            >
+              StockPoint
+            </div>
+            <div
+              style={{
+                marginTop: 22,
+                fontSize: 32,
+                fontWeight: 400,
+                maxWidth: 820,
+                color: "#cccccc",
+                lineHeight: 1.32,
+                letterSpacing: -0.4,
+              }}
+            >
+              Free-trial cashless snacks &amp; chilled drinks for host sites.
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 32,
+              paddingTop: 24,
+              borderTop: "1px solid rgba(255, 255, 255, 0.14)",
+              fontSize: 20,
+              fontWeight: 400,
+              color: "#cccccc",
+            }}
+          >
+            <span>$0 setup</span>
+            <span>6-tray combo</span>
+            <span>100% cashless</span>
+            <span>Managed in Singapore</span>
+          </div>
         </div>
       </div>
     ),

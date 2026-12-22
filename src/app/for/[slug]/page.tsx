@@ -5,9 +5,11 @@ import { notFound } from "next/navigation";
 import { ContactForm } from "@/components/ContactForm";
 import { SiteWalkBooking } from "@/components/SiteWalkBooking";
 import {
-  getSegmentLanding,
-  segmentLandings,
-} from "@/lib/features";
+  ParallaxGalleryFrame,
+  RevealOnScroll,
+  ScrollProgressRail,
+} from "@/components/motion";
+import { getSegmentLanding, segmentLandings } from "@/lib/features";
 import { site, whatsappHref } from "@/lib/site";
 
 type Props = {
@@ -41,72 +43,128 @@ export default async function SegmentLandingPage({ params }: Props) {
   if (!segment) notFound();
 
   return (
-    <div>
-      <section className="atmosphere relative">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:py-16">
+    <>
+      <ScrollProgressRail />
+
+      {/* 1. Full-Bleed Dark Hero Tile (#000000) */}
+      <section
+        id="top"
+        className="bg-[#000000] py-14 text-[#ffffff] sm:py-20 lg:py-24"
+      >
+        <div className="apple-container-wide">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-soft/90 sm:text-sm">
-              {site.name} · {segment.navLabel}
-            </p>
-            <h1 className="font-display mt-4 text-[clamp(1.85rem,4.2vw,3.15rem)] font-extrabold leading-[1.08] tracking-tight">
-              {segment.headline}
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-foam/85 md:text-lg">
-              {segment.blurb}
-            </p>
-            <p className="mt-3 text-sm text-foam/65">{segment.proof}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#segment-contact" className="btn btn-primary">
-                {segment.cta}
-              </a>
-              <a href="#segment-walk" className="btn btn-ghost">
-                Book a site walk
-              </a>
-              <Link href="/#site-fit" className="btn btn-ghost">
-                Take site-fit quiz
-              </Link>
-            </div>
+            <Link
+              href="/"
+              className="apple-link-dark inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-normal leading-[1.29] tracking-[-0.015em]"
+            >
+              <span aria-hidden="true">←</span>
+              <span>Back to overview</span>
+            </Link>
           </div>
-          <div className="flex justify-center md:justify-end">
-            <figure className="mascot-float w-full max-w-[300px] overflow-hidden rounded-3xl bg-white/10 p-2.5 shadow-[0_28px_64px_rgba(6,16,46,0.42)] ring-1 ring-white/20">
-              <Image
-                src="/brand/stockpoint-mascot.jpg"
-                alt="StockPoint mascot"
-                width={1024}
-                height={1024}
-                priority
-                className="aspect-square w-full rounded-[1.25rem] object-cover"
-              />
-            </figure>
+
+          <div className="mt-4 grid items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#2997ff]">
+                {site.name} · {segment.navLabel}
+              </p>
+              <h1 className="apple-hero-display mt-3 text-[#ffffff]">
+                {segment.headline}
+              </h1>
+              <p className="mt-5 max-w-xl text-[17px] font-light leading-[1.47] tracking-[-0.012em] text-[#cccccc] sm:text-[20px] sm:leading-[1.42]">
+                {segment.blurb}
+              </p>
+              <p className="mt-4 text-[14px] font-normal leading-[1.43] tracking-[-0.015em] text-[#cccccc]/80">
+                {segment.proof}
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a href="#segment-contact" className="apple-btn-primary">
+                  {segment.cta}
+                </a>
+                <a href="#segment-walk" className="apple-btn-secondary-dark">
+                  Pick a walk slot
+                </a>
+                <Link
+                  href="/#site-fit"
+                  className="apple-link-dark inline-flex min-h-[44px] items-center gap-1 px-2 text-[17px] font-normal leading-[1.24] tracking-[-0.022em]"
+                >
+                  <span>Take site-fit quiz</span>
+                  <span aria-hidden="true">›</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex justify-center lg:justify-end">
+              <ParallaxGalleryFrame
+                speed={20}
+                scaleFrom={0.97}
+                className="w-full max-w-[340px]"
+              >
+                <figure className="rounded-[18px] border border-white/[0.12] bg-[#1d1d1f] p-4">
+                  <div className="apple-product-shadow overflow-hidden rounded-[11px] bg-[#000000]">
+                    <Image
+                      src="/brand/stockpoint-mascot.jpg"
+                      alt="StockPoint mascot — friendly cashless combo vending machine"
+                      width={1024}
+                      height={1024}
+                      priority
+                      sizes="(max-width: 768px) 88vw, 340px"
+                      className="block aspect-square w-full object-cover"
+                    />
+                  </div>
+                  <figcaption className="mt-3.5 flex items-center justify-between gap-3 px-0.5 text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
+                    <span className="font-semibold text-[#ffffff]">
+                      6-tray snack &amp; drink combo
+                    </span>
+                    <span className="text-[#2997ff]">13A plug · Cashless</span>
+                  </figcaption>
+                </figure>
+              </ParallaxGalleryFrame>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="section-pad bg-foam">
-        <div className="mx-auto max-w-6xl px-5 md:px-8">
-          <h2 className="font-display text-3xl font-bold tracking-tight text-ink md:text-4xl">
-            Why hosts in this segment choose StockPoint
-          </h2>
-          <ul className="mt-10 grid gap-6 md:grid-cols-3">
-            {segment.bullets.map((item) => (
-              <li key={item} className="surface-card p-6">
-                <p className="text-base leading-relaxed text-ink-soft/80">
-                  {item}
-                </p>
+      {/* 2. Segment Highlights Tile (#ffffff) */}
+      <section className="apple-tile-light py-20 sm:py-24">
+        <div className="apple-container-wide">
+          <div className="max-w-2xl">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+              {segment.title}
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
+              Why hosts in this segment choose StockPoint
+            </h2>
+          </div>
+
+          <ul className="mt-10 grid gap-5 md:grid-cols-3">
+            {segment.bullets.map((item, index) => (
+              <li key={item} className="h-full">
+                <RevealOnScroll delayMs={index * 70} className="h-full">
+                  <article className="apple-card flex h-full flex-col p-6 sm:p-7">
+                    <p className="text-[12px] font-semibold tabular-nums tracking-[-0.01em] text-[#0066cc]">
+                      0{index + 1}
+                    </p>
+                    <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#1d1d1f]">
+                      {item}
+                    </p>
+                  </article>
+                </RevealOnScroll>
               </li>
             ))}
           </ul>
-          <div className="mt-10 flex flex-wrap gap-3">
+
+          <div className="mt-10 flex flex-wrap items-center gap-3">
             <a
               href={site.docs.overview.href}
-              className="btn btn-dark"
+              className="apple-btn-primary"
               download={site.docs.overview.filename}
             >
               Download overview
             </a>
             <a
               href={site.docs.menu.href}
-              className="btn btn-outline"
+              className="apple-btn-secondary"
               download={site.docs.menu.filename}
             >
               Download menu
@@ -115,69 +173,115 @@ export default async function SegmentLandingPage({ params }: Props) {
         </div>
       </section>
 
-      <section id="segment-walk" className="section-pad scroll-mt-24 bg-mist/55">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-[0.85fr_1.15fr] md:px-8">
+      {/* 3. Site Walk Tile (#segment-walk, #f5f5f7) */}
+      <section id="segment-walk" className="apple-tile-parchment py-20 sm:py-24">
+        <div className="apple-container-wide grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
           <div>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-ink">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+              On-site check
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
               Book a 20-minute site walk
             </h2>
-            <p className="mt-4 text-base text-ink-soft/80">
+            <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
               We’ll confirm power, clearance, and foot traffic for{" "}
               {segment.title.toLowerCase()} placements.
             </p>
-            <a
-              href={whatsappHref()}
-              className="btn btn-primary mt-6"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              WhatsApp {site.whatsappShort}
-            </a>
+            <div className="mt-7">
+              <a
+                href={whatsappHref()}
+                className="apple-btn-primary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                WhatsApp {site.whatsappShort}
+              </a>
+            </div>
           </div>
-          <div className="rounded-2xl border border-royal/12 bg-white/95 p-6 md:p-8">
-            <SiteWalkBooking
-              defaultSiteType={segment.siteTypeValue}
-              defaultSegment={segment.slug}
-            />
-          </div>
+
+          <RevealOnScroll>
+            <div className="apple-card p-6 sm:p-8">
+              <SiteWalkBooking
+                defaultSiteType={segment.siteTypeValue}
+                defaultSegment={segment.slug}
+              />
+            </div>
+          </RevealOnScroll>
         </div>
       </section>
 
-      <section id="segment-contact" className="section-pad scroll-mt-24 bg-foam">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 md:grid-cols-[0.85fr_1.15fr] md:px-8">
-          <div>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-ink">
-              Request a free trial
-            </h2>
-            <p className="mt-4 text-base text-ink-soft/80">
-              Prefills your segment so our CRM and nurture sequence start on the
-              right track.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2">
-              {segmentLandings.map((item) => (
-                <Link
-                  key={item.slug}
-                  href={`/for/${item.slug}`}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    item.slug === segment.slug
-                      ? "bg-royal text-white"
-                      : "border border-royal/15 text-ink-soft hover:border-royal/35"
-                  }`}
+      {/* 4. Contact Tile (#segment-contact, #ffffff) + Segment Switcher */}
+      <section id="segment-contact" className="apple-tile-light py-20 sm:py-24">
+        <div className="apple-container-wide">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
+            <div>
+              <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+                Get started
+              </p>
+              <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
+                Request a free trial
+              </h2>
+              <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
+                Prefills your segment so our CRM and nurture sequence start on
+                the right track.
+              </p>
+              <p className="mt-4 text-[14px] font-normal leading-[1.43] tracking-[-0.015em] text-[#7a7a7a]">
+                Prefer direct chat?{" "}
+                <a
+                  href={whatsappHref()}
+                  className="apple-link"
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
-                  {item.navLabel}
-                </Link>
-              ))}
+                  WhatsApp {site.whatsappDisplay}
+                </a>{" "}
+                or{" "}
+                <a href={`mailto:${site.email}`} className="apple-link">
+                  {site.email}
+                </a>
+                .
+              </p>
             </div>
+
+            <RevealOnScroll>
+              <ContactForm
+                defaultSiteType={segment.siteTypeValue}
+                defaultSegment={segment.slug}
+                defaultMessage={`Interested in StockPoint for our ${segment.title.toLowerCase()} site.`}
+              />
+            </RevealOnScroll>
           </div>
-          <div className="rounded-2xl border border-royal/12 bg-white/95 p-6 md:p-8">
-            <ContactForm
-              defaultSiteType={segment.siteTypeValue}
-              defaultSegment={segment.slug}
-              defaultMessage={`Interested in StockPoint for our ${segment.title.toLowerCase()} site.`}
-            />
+
+          {/* 6-pill segment switcher strip */}
+          <div className="mt-16 border-t border-[#e0e0e0] pt-10">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#1d1d1f]">
+              Explore other host segments
+            </p>
+            <nav
+              aria-label="Host segments"
+              className="mt-4 flex flex-wrap gap-2.5"
+            >
+              {segmentLandings.map((item) => {
+                const isCurrent = item.slug === segment.slug;
+                return (
+                  <Link
+                    key={item.slug}
+                    href={`/for/${item.slug}`}
+                    aria-current={isCurrent ? "page" : undefined}
+                    className={`inline-flex min-h-[44px] items-center justify-center rounded-full border px-4 py-2 text-[14px] leading-[1.29] tracking-[-0.015em] transition-[background-color,border-color,color,transform] duration-150 active:scale-95 ${
+                      isCurrent
+                        ? "border-[#0066cc] bg-[#0066cc] font-semibold text-[#ffffff]"
+                        : "border-[#e0e0e0] bg-[#ffffff] font-normal text-[#1d1d1f] hover:border-[#0066cc] hover:text-[#0066cc]"
+                    }`}
+                  >
+                    {item.navLabel}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

@@ -1,20 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Sora, Syne } from "next/font/google";
+import { Inter } from "next/font/google";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { faqs, site } from "@/lib/site";
 import "./globals.css";
 
-const syne = Syne({
-  variable: "--font-syne",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
-});
-
-const sora = Sora({
-  variable: "--font-sora",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -131,7 +126,7 @@ const jsonLd = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1e4fd6",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
 };
@@ -142,8 +137,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-SG">
-      <body className={`${syne.variable} ${sora.variable} antialiased`}>
+    <html lang="en-SG" className={inter.variable}>
+      <body className="antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
