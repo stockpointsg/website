@@ -5,13 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { nav, site, whatsappHref } from "@/lib/site";
 
-const subNavLinks = [
-  { href: "/#how-it-works", id: "how-it-works", label: "How it works" },
-  { href: "/#site-fit", id: "site-fit", label: "Site fit" },
-  { href: "/#menu", id: "menu", label: "Menu" },
-  { href: "/#faq", id: "faq", label: "FAQ" },
-] as const;
-
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -77,57 +70,63 @@ export function Header() {
         Skip to content
       </a>
 
-      {/* Tier 1: Apple 44px pure black global-nav */}
-      <header className="relative z-50 bg-[#000000] text-white">
-        <div className="apple-container flex h-[44px] items-center justify-between gap-4">
+      <header className="apple-frosted sticky top-0 z-50 border-b border-black/[0.08] text-[#1d1d1f]">
+        <div className="apple-container flex h-[52px] items-center justify-between gap-4">
           <Link
             href="/#top"
-            className="inline-flex min-h-[44px] items-center text-[15px] font-semibold leading-none tracking-[-0.015em] text-white transition-opacity hover:opacity-80"
+            className="shrink-0 whitespace-nowrap text-[17px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#1d1d1f] sm:text-[19px] lg:text-[21px]"
             onClick={() => setOpen(false)}
           >
-            {site.name}
+            StockPoint Smart Vending
           </Link>
 
-          <nav
-            className="hidden items-center justify-center gap-5 min-[834px]:flex lg:gap-7"
-            aria-label="Primary"
-          >
-            {nav.map((item) => {
-              const id = item.href.replace(/^\/?#/, "");
-              const isActive = activeId === id;
-              const href = item.href.startsWith("#")
-                ? `/${item.href}`
-                : item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={href}
-                  aria-current={isActive ? "location" : undefined}
-                  className={`relative inline-flex h-[44px] items-center text-[12px] font-normal leading-none tracking-[-0.12px] transition-colors ${
-                    isActive
-                      ? "text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-white"
-                      : "text-white/75 hover:text-white"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="flex shrink-0 items-center gap-5">
+            <nav
+              className="hidden items-center gap-3 min-[834px]:flex lg:gap-4 xl:gap-5"
+              aria-label="Primary"
+            >
+              {nav.map((item) => {
+                const id = item.href.replace(/^\/?#/, "");
+                const isActive = activeId === id;
+                const href = item.href.startsWith("#")
+                  ? `/${item.href}`
+                  : item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={href}
+                    aria-current={isActive ? "location" : undefined}
+                    className={`text-[14px] font-normal leading-[1.29] tracking-[-0.224px] transition-colors ${
+                      isActive
+                        ? "text-[#0066cc]"
+                        : "text-[#1d1d1f]/80 hover:text-[#0066cc]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
 
-          <div className="flex items-center">
             <a
               href={whatsappHref()}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden min-h-[44px] items-center text-[12px] font-normal leading-none tracking-[-0.12px] text-white/75 transition-colors hover:text-white min-[834px]:inline-flex"
+              className="hidden min-h-[36px] items-center text-[14px] font-normal leading-none tracking-[-0.224px] text-[#1d1d1f]/80 transition-colors hover:text-[#0066cc] xl:inline-flex"
             >
               WhatsApp
             </a>
 
+            <Link
+              href="/#contact"
+              className="relative inline-flex min-h-[36px] items-center justify-center rounded-full bg-[#0066cc] px-4 py-1.5 text-[14px] font-normal leading-none tracking-[-0.224px] text-white transition-[transform,background-color] duration-150 before:absolute before:-inset-y-1 before:inset-x-0 hover:bg-[#0071e3] active:scale-95"
+            >
+              Free trial
+            </Link>
+
             <button
               type="button"
-              className="-mr-2.5 inline-flex h-[44px] w-[44px] items-center justify-center text-white/90 transition-colors hover:text-white min-[834px]:hidden"
+              className="-mr-2.5 inline-flex h-[44px] w-[44px] items-center justify-center text-[#1d1d1f] transition-colors hover:text-[#0066cc] min-[834px]:hidden"
               aria-expanded={open}
               aria-controls="mobile-nav"
               aria-label={open ? "Close menu" : "Open menu"}
@@ -155,7 +154,7 @@ export function Header() {
         {open ? (
           <nav
             id="mobile-nav"
-            className="border-t border-white/15 bg-[#000000] min-[834px]:hidden"
+            className="border-t border-black/[0.08] bg-white min-[834px]:hidden"
             aria-label="Mobile"
           >
             <div className="apple-container py-5">
@@ -169,15 +168,15 @@ export function Header() {
                   return (
                     <li
                       key={item.href}
-                      className="border-b border-white/10 last:border-b-0"
+                      className="border-b border-black/[0.08] last:border-b-0"
                     >
                       <Link
                         href={href}
                         aria-current={isActive ? "location" : undefined}
                         className={`flex min-h-[44px] items-center justify-between py-2.5 text-[21px] font-semibold leading-[1.19] tracking-[-0.01em] transition-colors ${
                           isActive
-                            ? "text-[#2997ff]"
-                            : "text-white/90 hover:text-white"
+                            ? "text-[#0066cc]"
+                            : "text-[#1d1d1f] hover:text-[#0066cc]"
                         }`}
                         onClick={() => setOpen(false)}
                       >
@@ -187,12 +186,12 @@ export function Header() {
                   );
                 })}
               </ul>
-              <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-white/15 pt-5">
+              <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-black/[0.08] pt-5">
                 <a
                   href={whatsappHref()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="apple-link-dark inline-flex min-h-[44px] items-center text-[17px] font-normal"
+                  className="inline-flex min-h-[44px] items-center text-[17px] font-normal text-[#0066cc]"
                   onClick={() => setOpen(false)}
                 >
                   WhatsApp {site.whatsappDisplay}
@@ -202,50 +201,6 @@ export function Header() {
           </nav>
         ) : null}
       </header>
-
-      {/* Tier 2: Sticky 52px Apple sub-nav-frosted bar */}
-      <div className="apple-frosted sticky top-0 z-40 h-[52px] border-b border-black/[0.08] text-[#1d1d1f]">
-        <div className="apple-container flex h-full items-center justify-between gap-4">
-          <Link
-            href="/#top"
-            className="truncate text-[19px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#1d1d1f] sm:text-[21px]"
-          >
-            StockPoint Smart Vending
-          </Link>
-
-          <div className="flex shrink-0 items-center gap-5">
-            <nav
-              className="hidden items-center gap-5 min-[834px]:flex"
-              aria-label="Quick section links"
-            >
-              {subNavLinks.map((item) => {
-                const isActive = activeId === item.id;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={isActive ? "location" : undefined}
-                    className={`text-[14px] font-normal leading-[1.29] tracking-[-0.224px] transition-colors ${
-                      isActive
-                        ? "text-[#0066cc]"
-                        : "text-[#1d1d1f]/80 hover:text-[#0066cc]"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <Link
-              href="/#contact"
-              className="relative inline-flex min-h-[36px] items-center justify-center rounded-full bg-[#0066cc] px-4 py-1.5 text-[14px] font-normal leading-none tracking-[-0.224px] text-white transition-[transform,background-color] duration-150 before:absolute before:-inset-y-1 before:inset-x-0 hover:bg-[#0071e3] active:scale-95"
-            >
-              Free trial
-            </Link>
-          </div>
-        </div>
-      </div>
     </>
   );
 }
