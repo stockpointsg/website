@@ -9,6 +9,7 @@ export interface CutawayFrameState {
   interiorGlow: number; // 0..1 studio interior & floor light boost when open
   paymentBeacon: number; // 0..1 pulsing #2997ff PayNow/NFC beacon intensity
   sealedRim: number; // 0..1 crisp #2997ff closed glass polygon accent glow
+  zoomAmount: number; // 0..1 camera push into the snack and drink trays
 }
 
 export interface VendingMachineCutawayHandle {
@@ -39,6 +40,7 @@ export const VendingMachineCutaway = forwardRef<
   VendingMachineCutawayProps
 >(function VendingMachineCutaway({ className = "" }, ref) {
   const ambientGlowRef = useRef<HTMLDivElement>(null);
+  const zoomWrapRef = useRef<HTMLDivElement>(null);
   const bodyWrapRef = useRef<HTMLDivElement>(null);
   const closedImgRef = useRef<HTMLImageElement>(null);
   const doorWrapRef = useRef<HTMLDivElement>(null);
@@ -47,8 +49,14 @@ export const VendingMachineCutaway = forwardRef<
   const beaconWrapRef = useRef<HTMLDivElement>(null);
   const paymentAnchorRef = useRef<HTMLDivElement>(null);
 
-  const { glassQuad, explodeOffset, explodeScale, paymentReaderAnchor } =
-    VENDING_GEOMETRY;
+  const {
+    glassQuad,
+    explodeOffset,
+    explodeScale,
+    paymentReaderAnchor,
+    itemZoomOrigin,
+    itemZoomScale,
+  } = VENDING_GEOMETRY;
 
   useImperativeHandle(ref, () => ({
     applyFrame(state: CutawayFrameState) {
@@ -57,10 +65,17 @@ export const VendingMachineCutaway = forwardRef<
       const glow = clamp01(state.interiorGlow);
       const beacon = clamp01(state.paymentBeacon);
       const sealed = clamp01(state.sealedRim);
+      const zoom = clamp01(state.zoomAmount);
 
       // 1. Subtle pure radial ambient glow behind the open cabinet interior
       if (ambientGlowRef.current) {
         ambientGlowRef.current.style.opacity = (0.08 + glow * 0.24 + beacon * 0.08).toFixed(3);
+      }
+
+      // Point 2: push the camera into the tray window so the snacks and drinks fill the frame
+      if (zoomWrapRef.current) {
+        const scale = 1 + zoom * (itemZoomScale - 1);
+        zoomWrapRef.current.style.transform = `scale(${scale.toFixed(4)})`;
       }
 
       // 2. Layer 1: Cabinet body gentle counter-shift to keep the exploded silhouette centered
@@ -71,9 +86,10 @@ export const VendingMachineCutaway = forwardRef<
         bodyWrapRef.current.style.transform = `translate3d(${bTx.toFixed(2)}%, ${bTy.toFixed(2)}%, 0) scale(${bSc.toFixed(4)})`;
       }
 
-      // Seamless cross-fade out of original closed photograph once door starts parting
+      // Seamless cross-fade out of the closed photograph as the camera enters the trays
       if (closedImgRef.current) {
-        closedImgRef.current.style.opacity = (1 - clamp01(open / 0.04)).toFixed(3);
+        const openFade = 1 - clamp01(open / 0.04);
+        closedImgRef.current.style.opacity = (openFade * (1 - zoom)).toFixed(3);
       }
 
       // 3. Layer 2: Parallel floating 3/4 glass front door + sweeping specular reflection
@@ -82,6 +98,7 @@ export const VendingMachineCutaway = forwardRef<
       const dSc = 1 + open * (explodeScale - 1);
       if (doorWrapRef.current) {
         doorWrapRef.current.style.transform = `translate3d(${dTx.toFixed(2)}%, ${dTy.toFixed(2)}%, 0) scale(${dSc.toFixed(4)})`;
+        doorWrapRef.current.style.opacity = (1 - zoom).toFixed(3);
       }
       if (glassSheenRef.current) {
         const sheenShift = -48 + open * 86 + drift * 10;
@@ -132,128 +149,139 @@ export const VendingMachineCutaway = forwardRef<
         {/* Native <img> elements ensure identical GPU layer compositing across Next.js and Vinext */}
         {/* eslint-disable @next/next/no-img-element */}
 
-        {/* Layer 1: Studio-lit 3/4 Open Cabinet Body + Seamless Closed Idle Shell */}
-        <div
-          ref={bodyWrapRef}
-          className="absolute inset-0 origin-center will-change-transform"
-          style={{ transform: "translate3d(0%, 0%, 0) scale(1)" }}
-        >
-          <img
-            src={VENDING_ASSETS.body}
-            alt=""
-            aria-hidden="true"
-            width={VENDING_GEOMETRY.width}
-            height={VENDING_GEOMETRY.height}
-            loading="eager"
-            decoding="async"
-            draggable={false}
-            className="pointer-events-none absolute inset-0 h-full w-full object-fill"
-          />
-          <img
-            ref={closedImgRef}
-            src={VENDING_ASSETS.closed}
-            alt="StockPoint 6-tray cashless smart vending machine"
-            width={VENDING_GEOMETRY.width}
-            height={VENDING_GEOMETRY.height}
-            loading="eager"
-            decoding="async"
-            draggable={false}
-            className="pointer-events-none relative h-full w-full object-fill will-change-[opacity]"
-            style={{ opacity: 1 }}
-          />
-        </div>
-
-        {/* Layer 2: Parallel Floating 3/4 Front Glass Door + PayNow/NFC Reader */}
-        <div
-          ref={doorWrapRef}
-          className="absolute inset-0 origin-center will-change-transform"
-          style={{ transform: "translate3d(0%, 0%, 0) scale(1)" }}
-        >
-          <img
-            src={VENDING_ASSETS.door}
-            alt=""
-            aria-hidden="true"
-            width={VENDING_GEOMETRY.width}
-            height={VENDING_GEOMETRY.height}
-            loading="eager"
-            decoding="async"
-            draggable={false}
-            className="pointer-events-none h-full w-full object-fill"
-          />
-
-          {/* Live sweeping diagonal glass sheen clipped cleanly to glassQuad */}
+        <div className="absolute inset-0 overflow-hidden">
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{ clipPath: glassClipPoly }}
+            ref={zoomWrapRef}
+            className="absolute inset-0 will-change-transform"
+            style={{
+              transform: "scale(1)",
+              transformOrigin: `${itemZoomOrigin.x}% ${itemZoomOrigin.y}%`,
+            }}
           >
+            {/* Layer 1: Studio-lit 3/4 Open Cabinet Body + Seamless Closed Idle Shell */}
             <div
-              ref={glassSheenRef}
-              className="absolute top-[16%] left-[12%] h-[56%] w-[30%] will-change-[transform,opacity]"
-              style={{
-                background:
-                  "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.16) 46%, rgba(255,255,255,0.04) 68%, rgba(255,255,255,0) 100%)",
-                transform: "translate3d(-48%, 0, 0) skewX(-20deg)",
-                opacity: 0.14,
-              }}
-            />
-          </div>
+              ref={bodyWrapRef}
+              className="absolute inset-0 origin-center will-change-transform"
+              style={{ transform: "translate3d(0%, 0%, 0) scale(1)" }}
+            >
+              <img
+                src={VENDING_ASSETS.body}
+                alt=""
+                aria-hidden="true"
+                width={VENDING_GEOMETRY.width}
+                height={VENDING_GEOMETRY.height}
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className="pointer-events-none absolute inset-0 h-full w-full object-fill"
+              />
+              <img
+                ref={closedImgRef}
+                src={VENDING_ASSETS.closed}
+                alt="StockPoint 6-tray cashless smart vending machine"
+                width={VENDING_GEOMETRY.width}
+                height={VENDING_GEOMETRY.height}
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className="pointer-events-none relative h-full w-full object-fill will-change-[opacity]"
+                style={{ opacity: 1 }}
+              />
+            </div>
 
-          {/* Beat 03 crisp #2997ff sealed rim tracing the exact 3/4 glass polygon */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-          >
-            <polygon
-              ref={sealedRimRef}
-              points={glassSvgPoints}
-              fill="none"
-              stroke="rgba(41,151,255,0.72)"
-              strokeWidth="1.35"
-              vectorEffect="non-scaling-stroke"
-              style={{
-                opacity: 0,
-                filter: "drop-shadow(0 0 8px rgba(41,151,255,0.55))",
-              }}
-            />
-          </svg>
+            {/* Layer 2: Parallel Floating 3/4 Front Glass Door + PayNow/NFC Reader */}
+            <div
+              ref={doorWrapRef}
+              className="absolute inset-0 origin-center will-change-transform"
+              style={{ transform: "translate3d(0%, 0%, 0) scale(1)" }}
+            >
+              <img
+                src={VENDING_ASSETS.door}
+                alt=""
+                aria-hidden="true"
+                width={VENDING_GEOMETRY.width}
+                height={VENDING_GEOMETRY.height}
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                className="pointer-events-none h-full w-full object-fill"
+              />
 
-          {/* Exact PayNow/NFC payment reader anchor & pulsing #2997ff beacon */}
-          <div
-            ref={paymentAnchorRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute h-0 w-0"
-            style={{
-              left: `${paymentReaderAnchor.x}%`,
-              top: `${paymentReaderAnchor.y}%`,
-            }}
-          />
-          <div
-            ref={beaconWrapRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute h-8 w-8 will-change-[transform,opacity]"
-            style={{
-              left: `${paymentReaderAnchor.x}%`,
-              top: `${paymentReaderAnchor.y}%`,
-              transform: "translate(-50%, -50%) scale(0.72)",
-              opacity: 0,
-            }}
-          >
-            <span className="absolute inset-0 rounded-full border border-[#2997ff]/75 bg-[#2997ff]/15 motion-safe:animate-ping" />
-            <span
-              className="absolute inset-[5px] rounded-full border-[1.5px] border-[#2997ff]"
-              style={{
-                boxShadow: "0 0 14px rgba(41,151,255,0.85)",
-              }}
-            />
-            <span
-              className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2997ff]"
-              style={{
-                boxShadow: "0 0 8px rgba(255,255,255,0.92)",
-              }}
-            />
+              {/* Live sweeping diagonal glass sheen clipped cleanly to glassQuad */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{ clipPath: glassClipPoly }}
+              >
+                <div
+                  ref={glassSheenRef}
+                  className="absolute top-[16%] left-[12%] h-[56%] w-[30%] will-change-[transform,opacity]"
+                  style={{
+                    background:
+                      "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.16) 46%, rgba(255,255,255,0.04) 68%, rgba(255,255,255,0) 100%)",
+                    transform: "translate3d(-48%, 0, 0) skewX(-20deg)",
+                    opacity: 0.14,
+                  }}
+                />
+              </div>
+
+              {/* Beat 03 crisp #2997ff sealed rim tracing the exact 3/4 glass polygon */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+              >
+                <polygon
+                  ref={sealedRimRef}
+                  points={glassSvgPoints}
+                  fill="none"
+                  stroke="rgba(41,151,255,0.72)"
+                  strokeWidth="1.35"
+                  vectorEffect="non-scaling-stroke"
+                  style={{
+                    opacity: 0,
+                    filter: "drop-shadow(0 0 8px rgba(41,151,255,0.55))",
+                  }}
+                />
+              </svg>
+
+              {/* Exact PayNow/NFC payment reader anchor & pulsing #2997ff beacon */}
+              <div
+                ref={paymentAnchorRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute h-0 w-0"
+                style={{
+                  left: `${paymentReaderAnchor.x}%`,
+                  top: `${paymentReaderAnchor.y}%`,
+                }}
+              />
+              <div
+                ref={beaconWrapRef}
+                aria-hidden="true"
+                className="pointer-events-none absolute h-8 w-8 will-change-[transform,opacity]"
+                style={{
+                  left: `${paymentReaderAnchor.x}%`,
+                  top: `${paymentReaderAnchor.y}%`,
+                  transform: "translate(-50%, -50%) scale(0.72)",
+                  opacity: 0,
+                }}
+              >
+                <span className="absolute inset-0 rounded-full border border-[#2997ff]/75 bg-[#2997ff]/15 motion-safe:animate-ping" />
+                <span
+                  className="absolute inset-[5px] rounded-full border-[1.5px] border-[#2997ff]"
+                  style={{
+                    boxShadow: "0 0 14px rgba(41,151,255,0.85)",
+                  }}
+                />
+                <span
+                  className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2997ff]"
+                  style={{
+                    boxShadow: "0 0 8px rgba(255,255,255,0.92)",
+                  }}
+                />
+              </div>
+            </div>
           </div>
         </div>
 
