@@ -57,10 +57,6 @@ export default function HomePage() {
           external: true,
         }}
         metaNote={`${site.legalName} · Singapore`}
-        imageSrc="/brand/stockpoint-mascot.jpg"
-        imageAlt="StockPoint mascot — friendly cashless combo vending machine"
-        captionTitle="6-tray snack & drink combo"
-        captionSub="13A plug · Cashless"
         stats={highlights}
       />
 

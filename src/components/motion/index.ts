@@ -27,3 +27,9 @@ export {
   FloatingStickyBar,
   type FloatingStickyBarProps,
 } from "./FloatingStickyBar";
+export {
+  VendingMachineCutaway,
+  type VendingMachineCutawayHandle,
+  type VendingMachineCutawayProps,
+  type CutawayFrameState,
+} from "./VendingMachineCutaway";
