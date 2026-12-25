@@ -80,6 +80,7 @@ export const VendingMachineCutaway = forwardRef<
   const drinkBadgeRef = useRef<HTMLDivElement>(null);
   const beaconWrapRef = useRef<HTMLDivElement>(null);
   const paymentAnchorRef = useRef<HTMLDivElement>(null);
+  const openHeroRef = useRef<HTMLImageElement>(null);
 
   useImperativeHandle(ref, () => ({
     applyFrame(state: CutawayFrameState) {
@@ -99,6 +100,12 @@ export const VendingMachineCutaway = forwardRef<
 
       if (rigRef.current) {
         rigRef.current.style.transform = `translate3d(${rigX.toFixed(2)}px, 0, 0) scale(${rigScale.toFixed(4)}) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`;
+        // Beat 1 stays the closed cabinet. Beat 2 crossfades into the fully open reference machine.
+        rigRef.current.style.opacity = (1 - open).toFixed(3);
+      }
+      if (openHeroRef.current) {
+        openHeroRef.current.style.opacity = open.toFixed(3);
+        openHeroRef.current.style.transform = `translate3d(-50%, calc(-50% + ${((1 - open) * 10).toFixed(2)}px), 0) scale(${(0.94 + open * 0.06).toFixed(3)})`;
       }
 
       // Ambient studio glows behind the rig
@@ -233,6 +240,17 @@ export const VendingMachineCutaway = forwardRef<
         perspectiveOrigin: "50% 24%",
       }}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={openHeroRef}
+        src="/vending/machine-open-hero.png"
+        alt=""
+        aria-hidden="true"
+        width={390}
+        height={490}
+        className="pointer-events-none absolute left-1/2 top-1/2 z-20 h-auto w-[min(100%,460px)] object-contain will-change-[opacity,transform]"
+        style={{ opacity: 0, transform: "translate3d(-50%, -50%, 0) scale(0.94)" }}
+      />
       {/* Aspect-locked inner stage — guarantees exact % geometry across every viewport */}
       <div
         className="relative mx-auto w-full overflow-visible"
@@ -282,6 +300,7 @@ export const VendingMachineCutaway = forwardRef<
           style={{
             transformStyle: "preserve-3d",
             transform: "translate3d(0, 0, 0) scale(1) rotateY(0deg) rotateX(0deg)",
+            opacity: 1,
           }}
         >
           {/* 3. True 3D Extruded Right Cabinet Wall & Top Cap */}

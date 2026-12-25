@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "./useReducedMotion";
-import { type CutawayFrameState } from "./VendingMachineCutaway";
+import {
+  VendingMachineCutaway,
+  type CutawayFrameState,
+  type VendingMachineCutawayHandle,
+} from "./VendingMachineCutaway";
 
 export interface StickyHeroStageProps {
   eyebrow: string;
@@ -106,10 +110,7 @@ export function StickyHeroStage({
   const sectionRef = useRef<HTMLElement>(null);
   const heroCopyRef = useRef<HTMLDivElement>(null);
   const stageContainerRef = useRef<HTMLDivElement>(null);
-  const cutawayRef = useRef<{
-    applyFrame: (state: CutawayFrameState) => void;
-    getPaymentAnchorElement: () => HTMLDivElement | null;
-  } | null>(null);
+  const cutawayRef = useRef<VendingMachineCutawayHandle>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const card3AnchorRef = useRef<HTMLSpanElement>(null);
   const phaseBarRef = useRef<HTMLDivElement>(null);
@@ -127,11 +128,11 @@ export function StickyHeroStage({
   const wasClosedRef = useRef<boolean>(true);
   const hasPointerMeasuredRef = useRef<boolean>(false);
 
-  const [activePhase, setActivePhase] = useState<number>(1);
+  const [activePhase, setActivePhase] = useState<number>(0);
   const [manualPhase, setManualPhase] = useState<number | null>(null);
   const [isMobileView, setIsMobileView] = useState<boolean>(false);
 
-  const lastPhaseRef = useRef<number>(1);
+  const lastPhaseRef = useRef<number>(0);
   const manualPhaseRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -366,7 +367,7 @@ export function StickyHeroStage({
           phaseBarRef.current.style.transform = `scaleX(${clamp01(0.18 + pMobile * 0.82).toFixed(3)})`;
         }
 
-        const nextPhase = pMobile < 0.78 ? 1 : 2;
+        const nextPhase = pMobile < 0.22 ? 0 : pMobile < 0.78 ? 1 : 2;
         for (let i = 0; i < BEAT_CARDS.length; i += 1) {
           const cardEl = cardRefs.current[i];
           if (!cardEl) continue;
@@ -436,12 +437,25 @@ export function StickyHeroStage({
         phaseBarRef.current.style.transform = `scaleX(${clamp01(0.08 + progress * 0.92).toFixed(4)})`;
       }
 
-      // First screen matches the open-machine hero: card 02 stays highlighted until the cashless beat.
-      const nextPhaseForCards = progress < 0.74 ? 1 : 2;
-      const cardStyles = [0, 1, 2].map((index) => ({
-        opacity: index === nextPhaseForCards ? 1 : 0.72,
-        y: 0,
-      }));
+      // Card choreography: 01 active at 0, 02 rises in Beat 02, 03 rises in Beat 03
+      const c0Open = rangeProgress(progress, 0.2, 0.32);
+      const c0Close = rangeProgress(progress, 0.7, 0.82);
+      const c0Opacity = 1 - 0.2 * c0Open + 0.02 * c0Close;
+
+      const c1In = easeOutCubic(rangeProgress(progress, 0.18, 0.3));
+      const c1Out = rangeProgress(progress, 0.7, 0.82);
+      const c1Opacity = 0.48 + 0.52 * c1In - 0.18 * c1Out;
+      const c1Y = (1 - c1In) * 6;
+
+      const c2In = easeOutCubic(rangeProgress(progress, 0.68, 0.8));
+      const c2Opacity = 0.48 + 0.52 * c2In;
+      const c2Y = (1 - c2In) * 6;
+
+      const cardStyles = [
+        { opacity: c0Opacity, y: 0 },
+        { opacity: c1Opacity, y: c1Y },
+        { opacity: c2Opacity, y: c2Y },
+      ];
       for (let i = 0; i < BEAT_CARDS.length; i += 1) {
         const cardEl = cardRefs.current[i];
         if (!cardEl) continue;
@@ -449,12 +463,15 @@ export function StickyHeroStage({
         cardEl.style.transform = `translate3d(0, ${cardStyles[i].y.toFixed(2)}px, 0)`;
       }
 
-      // Keep the stats bar fully visible on the first screen.
+      // Bottom 4-stat strip smoothly illuminates 0.55 -> 1.0 across 0.15 -> 0.88
       for (let i = 0; i < stats.length; i += 1) {
         const statEl = statRefs.current[i];
         if (!statEl) continue;
-        statEl.style.opacity = "1";
-        statEl.style.transform = "none";
+        const start = 0.15 + i * 0.16;
+        const end = Math.min(0.88, start + 0.25);
+        const pStat = easeOutCubic(rangeProgress(progress, start, end));
+        statEl.style.opacity = (0.55 + pStat * 0.45).toFixed(3);
+        statEl.style.transform = `translate3d(0, ${((1 - pStat) * 4).toFixed(2)}px, 0)`;
       }
 
       // Scroll cue fades cleanly over 0.00 -> 0.10
@@ -472,7 +489,7 @@ export function StickyHeroStage({
       wasClosedRef.current = isClosedNow;
       applyPointerStyle(pointerProgress);
 
-      const nextPhase = progress < 0.74 ? 1 : 2;
+      const nextPhase = progress < 0.24 ? 0 : progress < 0.74 ? 1 : 2;
       if (nextPhase !== lastPhaseRef.current) {
         lastPhaseRef.current = nextPhase;
         setActivePhase(nextPhase);
@@ -576,6 +593,7 @@ export function StickyHeroStage({
 
   const headlineLines = headline.split("\n");
   const effectivePhase = reducedMotion ? (manualPhase ?? 1) : (manualPhase ?? activePhase);
+  const interactiveMode = !reducedMotion && isMobileView && manualPhase !== null;
 
   return (
     <section
@@ -643,14 +661,9 @@ export function StickyHeroStage({
             >
               {/* Left Sub-Column: Floating Vending Machine Rig (zero outer card border) */}
               <div className="relative z-10 min-w-0 overflow-visible py-2">
-                {/* Native img keeps the open exploded machine visible on first paint */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/vending/machine-open-hero.png"
-                  alt="StockPoint vending machine with the glass door open and snack and drink trays lit"
-                  width={390}
-                  height={490}
-                  className="mx-auto h-auto w-full max-w-[460px] object-contain"
+                <VendingMachineCutaway
+                  ref={cutawayRef}
+                  interactiveMode={interactiveMode}
                 />
 
                 {/* Compact 3-state segmented control on mobile (<1024px) & reduced-motion */}
@@ -689,8 +702,8 @@ export function StickyHeroStage({
               <div className="relative z-10 flex min-w-0 flex-col gap-3">
                 {BEAT_CARDS.map((beat, idx) => {
                   const isActive = effectivePhase === idx;
-                  const initialOpacity = idx === 1 ? 1 : 0.72;
-                  const initialY = 0;
+                  const initialOpacity = idx === 0 ? 1 : 0.48;
+                  const initialY = idx === 0 ? 0 : 6;
                   return (
                     <button
                       key={beat.num}
@@ -798,13 +811,13 @@ export function StickyHeroStage({
                   ref={(el) => {
                     statRefs.current[index] = el;
                   }}
-                  className="flex min-w-0 flex-col-reverse will-change-transform"
-                  style={{ opacity: 1 }}
+                  className="min-w-0 will-change-transform"
+                  style={{ opacity: 0.55 }}
                 >
-                  <dt className="mt-0.5 text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
+                  <dt className="text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
                     {item.label}
                   </dt>
-                  <dd className="text-[24px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#ffffff] sm:text-[26px]">
+                  <dd className="mt-0.5 text-[24px] font-semibold leading-[1.1] tracking-[-0.02em] text-[#ffffff] sm:text-[26px]">
                     {item.value}
                   </dd>
                 </div>
