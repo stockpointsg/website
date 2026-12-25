@@ -70,16 +70,22 @@ interface ChoreographySample {
 
 /**
  * Hero choreography:
- * - 0.00 -> 0.04: closed hero beat (ONLY Card 01 visible)
- * - 0.04 -> 0.40: camera zooms into the snack and drink trays (Card 02 reveals 0.16 -> 0.30)
- * - 0.62 -> 0.86: camera pulls back to the full closed machine (Card 03 reveals 0.70 -> 0.84)
+ * - 0.00 -> 0.04: closed 3/4 hero beat (ONLY Card 01 visible)
+ * - 0.04 -> 0.14: machine turns to a straight frontal view
+ * - 0.14 -> 0.40: camera zooms into the frontal snack and drink trays (Card 02 reveals 0.16 -> 0.30)
+ * - 0.62 -> 0.76: camera pulls back to the full frontal machine
+ * - 0.76 -> 0.82: machine returns to the closed 3/4 view (Card 03 reveals 0.70 -> 0.84)
  * - 0.82 -> 0.96: #2997ff sealed glass polygon, PayNow/NFC beacon & hairline elbow pointer
  */
 function computeChoreography(progress: number): ChoreographySample {
   const p = clamp01(progress);
 
-  const zoomIn = easeInOutCubic(rangeProgress(p, 0.04, 0.4));
-  const zoomOut = easeInOutCubic(rangeProgress(p, 0.62, 0.86));
+  const turnFrontal = easeInOutCubic(rangeProgress(p, 0.04, 0.14));
+  const turnBack = easeInOutCubic(rangeProgress(p, 0.76, 0.82));
+  const frontalAmount = turnFrontal * (1 - turnBack);
+
+  const zoomIn = easeInOutCubic(rangeProgress(p, 0.14, 0.4));
+  const zoomOut = easeInOutCubic(rangeProgress(p, 0.62, 0.76));
   const zoomAmount = zoomIn * (1 - zoomOut);
 
   const sealedRim = easeOutCubic(rangeProgress(p, 0.82, 0.93));
@@ -94,6 +100,7 @@ function computeChoreography(progress: number): ChoreographySample {
       paymentBeacon,
       sealedRim,
       zoomAmount,
+      frontalAmount,
     },
     pointerProgress,
   };
@@ -263,7 +270,10 @@ export function StickyHeroStage({
 
       cutawayRef.current?.applyFrame(frame);
 
-      const isClosedNow = frame.zoomAmount < 0.01 && frame.openAmount < 0.01;
+      const isClosedNow =
+        frame.zoomAmount < 0.01 &&
+        frame.openAmount < 0.01 &&
+        frame.frontalAmount < 0.01;
       isClosedRef.current = isClosedNow;
 
       if (isClosedNow && pointerNeedsMeasureRef.current) {

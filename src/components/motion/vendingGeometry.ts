@@ -16,6 +16,7 @@ export const VENDING_ASSETS = {
   closed: "/vending/machine-34-closed.webp",
   body: "/vending/machine-34-body.webp",
   door: "/vending/machine-34-door.webp",
+  frontal: "/vending/machine-closed.webp",
 } as const;
 
 export const VENDING_GEOMETRY: {
@@ -36,6 +37,16 @@ export const VENDING_GEOMETRY: {
   itemZoomOrigin: NormalizedPoint;
   /** Scale that brings the tray window up to fill the machine frame */
   itemZoomScale: number;
+  /** Natural pixel dimensions of the straight frontal machine photograph */
+  frontalWidth: number;
+  frontalHeight: number;
+  /**
+   * Glass-window center of the frontal photograph after it is contained
+   * in the 3:4 hero frame, used as the point-2 zoom focus.
+   */
+  frontalZoomOrigin: NormalizedPoint;
+  /** Scale that brings the frontal tray window up to fill the machine frame */
+  frontalZoomScale: number;
 } = {
   width: 720,
   height: 960,
@@ -56,4 +67,8 @@ export const VENDING_GEOMETRY: {
   paymentReaderAnchor: { x: 58.89, y: 52.29 },
   itemZoomOrigin: { x: 40.1, y: 44.0 },
   itemZoomScale: 2.15,
+  frontalWidth: 684,
+  frontalHeight: 1140,
+  frontalZoomOrigin: { x: 42.4, y: 43.2 },
+  frontalZoomScale: 2.1,
 };
