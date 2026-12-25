@@ -69,26 +69,18 @@ interface ChoreographySample {
 }
 
 /**
- * Silky 2-layer 3/4 floating-door choreography:
+ * Hero choreography:
  * - 0.00 -> 0.04: closed hero beat (ONLY Card 01 visible)
- * - 0.04 -> 0.40: smooth parallel glass door glide along 3/4 axis (Card 02 reveals 0.16 -> 0.30)
- * - 0.36 -> 0.66: subtle sine hoverDrift keeping Beat 02 feeling alive
- * - 0.62 -> 0.86: parallel door glides cleanly flush shut (Card 03 reveals 0.70 -> 0.84)
+ * - 0.04 -> 0.40: camera zooms into the snack and drink trays (Card 02 reveals 0.16 -> 0.30)
+ * - 0.62 -> 0.86: camera pulls back to the full closed machine (Card 03 reveals 0.70 -> 0.84)
  * - 0.82 -> 0.96: #2997ff sealed glass polygon, PayNow/NFC beacon & hairline elbow pointer
  */
 function computeChoreography(progress: number): ChoreographySample {
   const p = clamp01(progress);
 
-  const openUp = easeInOutCubic(rangeProgress(p, 0.04, 0.4));
-  const closeDown = easeInOutCubic(rangeProgress(p, 0.62, 0.86));
-  const openAmount = openUp * (1 - closeDown);
-
-  const hoverDrift =
-    p <= 0.36
-      ? -1
-      : p >= 0.66
-        ? 1
-        : Math.sin((rangeProgress(p, 0.36, 0.66) - 0.5) * Math.PI);
+  const zoomIn = easeInOutCubic(rangeProgress(p, 0.04, 0.4));
+  const zoomOut = easeInOutCubic(rangeProgress(p, 0.62, 0.86));
+  const zoomAmount = zoomIn * (1 - zoomOut);
 
   const sealedRim = easeOutCubic(rangeProgress(p, 0.82, 0.93));
   const paymentBeacon = easeOutCubic(rangeProgress(p, 0.84, 0.95));
@@ -96,11 +88,12 @@ function computeChoreography(progress: number): ChoreographySample {
 
   return {
     frame: {
-      openAmount,
-      hoverDrift,
-      interiorGlow: openAmount,
+      openAmount: 0,
+      hoverDrift: 0,
+      interiorGlow: zoomAmount,
       paymentBeacon,
       sealedRim,
+      zoomAmount,
     },
     pointerProgress,
   };
@@ -270,7 +263,7 @@ export function StickyHeroStage({
 
       cutawayRef.current?.applyFrame(frame);
 
-      const isClosedNow = frame.openAmount < 0.01;
+      const isClosedNow = frame.zoomAmount < 0.01 && frame.openAmount < 0.01;
       isClosedRef.current = isClosedNow;
 
       if (isClosedNow && pointerNeedsMeasureRef.current) {
@@ -306,7 +299,7 @@ export function StickyHeroStage({
         return;
       }
 
-      // Unified one-by-one message reveal (01 immediately visible -> 02 fades in on open -> 03 fades in on close)
+      // Unified one-by-one message reveal (01 immediately visible -> 02 fades in on the tray zoom -> 03 fades in on the pull-back)
       const c0Open = rangeProgress(p, 0.16, 0.28);
       const c0Opacity = 1 - 0.24 * c0Open;
 

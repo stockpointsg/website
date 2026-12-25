@@ -32,6 +32,10 @@ export const VENDING_GEOMETRY: {
   explodeScale: number;
   /** Exact center of the PayNow / NFC contactless payment reader on the closed door */
   paymentReaderAnchor: NormalizedPoint;
+  /** Center of the snack and drink trays, used as the point-2 zoom focus */
+  itemZoomOrigin: NormalizedPoint;
+  /** Scale that brings the tray window up to fill the machine frame */
+  itemZoomScale: number;
 } = {
   width: 720,
   height: 960,
@@ -50,4 +54,6 @@ export const VENDING_GEOMETRY: {
   explodeOffset: { x: -14.17, y: 1.46 },
   explodeScale: 1.035,
   paymentReaderAnchor: { x: 58.89, y: 52.29 },
+  itemZoomOrigin: { x: 40.1, y: 44.0 },
+  itemZoomScale: 2.15,
 };
