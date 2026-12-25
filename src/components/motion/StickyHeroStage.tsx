@@ -1,8 +1,12 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "./useReducedMotion";
+import {
+  VendingMachineCutaway,
+  type CutawayFrameState,
+  type VendingMachineCutawayHandle,
+} from "./VendingMachineCutaway";
 
 export interface StickyHeroStageProps {
   eyebrow: string;
@@ -11,27 +15,63 @@ export interface StickyHeroStageProps {
   primaryCta: { label: string; href: string };
   secondaryCta: { label: string; href: string; external?: boolean };
   metaNote: string;
-  imageSrc: string;
-  imageAlt: string;
-  captionTitle: string;
-  captionSub: string;
+  imageSrc?: string;
+  imageAlt?: string;
+  captionTitle?: string;
+  captionSub?: string;
   stats: ReadonlyArray<{ value: string; label: string }>;
 }
 
-const PHASES = [
-  { num: "01", label: "Zero setup cost" },
-  { num: "02", label: "6-tray chilled + snack" },
-  { num: "03", label: "100% cashless & managed" },
+const BEAT_CARDS = [
+  {
+    num: "01",
+    pill: "Closed",
+    title: "Zero setup cost",
+    body: "Delivered, installed, and trialled free — only a standard 13A socket needed.",
+    targetProgress: 0.03,
+  },
+  {
+    num: "02",
+    pill: "Open trays",
+    title: "6-tray chilled + snack",
+    body: "3 trays of healthy snacks above 3 trays of 4°C chilled bottled drinks & cans.",
+    targetProgress: 0.5,
+  },
+  {
+    num: "03",
+    pill: "Cashless",
+    title: "100% cashless & managed",
+    body: "PayNow, cards & mobile wallets — restocked and maintained by our SG team.",
+    targetProgress: 0.95,
+  },
 ] as const;
 
-const TRAYS = [
-  { id: "T1", kind: "snack", title: "Healthier bites", slots: 6, threshold: 0.14 },
-  { id: "T2", kind: "snack", title: "Local favourites", slots: 6, threshold: 0.24 },
-  { id: "T3", kind: "snack", title: "Protein & classics", slots: 6, threshold: 0.34 },
-  { id: "T4", kind: "drink", title: "Chilled cans · 4°C", slots: 6, threshold: 0.44 },
-  { id: "T5", kind: "drink", title: "Less-sugar & tea · 4°C", slots: 6, threshold: 0.54 },
-  { id: "T6", kind: "drink", title: "Coffee & hydration · 4°C", slots: 6, threshold: 0.64 },
-] as const;
+const DISCRETE_FRAMES: ReadonlyArray<CutawayFrameState> = [
+  {
+    openAmount: 0,
+    orbitDrift: 0,
+    snacksFocus: 0,
+    drinksFocus: 0,
+    paymentBeacon: 0,
+    sealedRim: 0,
+  },
+  {
+    openAmount: 1,
+    orbitDrift: 0,
+    snacksFocus: 0.92,
+    drinksFocus: 0.96,
+    paymentBeacon: 0,
+    sealedRim: 0,
+  },
+  {
+    openAmount: 0,
+    orbitDrift: 0,
+    snacksFocus: 0,
+    drinksFocus: 0,
+    paymentBeacon: 1,
+    sealedRim: 0.95,
+  },
+];
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -46,10 +86,15 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 /**
- * Apple keynote scroll-scrubbed dark hero stage (`#000000`).
- * Desktop (lg >= 1024px): sticky 195vh 3-phase choreography driven via passive scroll + rAF refs.
- * Mobile (<1024px) & prefers-reduced-motion: immediate full-visibility flow with zero sticky traps.
+ * Pure-black `#000000` Apple keynote hero stage with a floating CSS 3D vending machine cutaway.
+ * - Desktop (`>=1024px`, motion enabled): sticky 280vh 3-beat scroll choreography via passive scroll + rAF refs.
+ * - Mobile (`<1024px`, motion enabled): vertical flow with gentle scroll reveal + smooth tap toggle.
+ * - `prefers-reduced-motion: reduce`: zero sticky scroll-trap, opens immediately to Beat 02 with instant state toggles.
  */
 export function StickyHeroStage({
   eyebrow,
@@ -58,171 +103,393 @@ export function StickyHeroStage({
   primaryCta,
   secondaryCta,
   metaNote,
-  imageSrc,
-  imageAlt,
-  captionTitle,
-  captionSub,
   stats,
 }: StickyHeroStageProps) {
   const reducedMotion = useReducedMotion();
 
   const sectionRef = useRef<HTMLElement>(null);
   const heroCopyRef = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const scrollCueRef = useRef<HTMLDivElement>(null);
+  const stageContainerRef = useRef<HTMLDivElement>(null);
+  const cutawayRef = useRef<VendingMachineCutawayHandle>(null);
+  const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const card3AnchorRef = useRef<HTMLSpanElement>(null);
   const phaseBarRef = useRef<HTMLDivElement>(null);
-  const trayRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const trayFillRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const cashlessRef = useRef<HTMLDivElement>(null);
-  const plugRef = useRef<HTMLDivElement>(null);
   const statRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const scrollCueRef = useRef<HTMLDivElement>(null);
+
+  // SVG payment hairline pointer refs
+  const pointerGroupRef = useRef<SVGGElement>(null);
+  const pointerPathRef = useRef<SVGPathElement>(null);
+  const pointerStartGlowRef = useRef<SVGCircleElement>(null);
+  const pointerStartDotRef = useRef<SVGCircleElement>(null);
+  const pointerEndDotRef = useRef<SVGCircleElement>(null);
+  const pointerLengthRef = useRef<number>(0);
+  const pointerProgressRef = useRef<number>(0);
+  const wasClosedRef = useRef<boolean>(true);
+  const hasPointerMeasuredRef = useRef<boolean>(false);
 
   const [activePhase, setActivePhase] = useState<number>(0);
+  const [manualPhase, setManualPhase] = useState<number | null>(null);
+  const [isMobileView, setIsMobileView] = useState<boolean>(false);
+
   const lastPhaseRef = useRef<number>(0);
+  const manualPhaseRef = useRef<number | null>(null);
 
   useEffect(() => {
-    const resetFullVisible = () => {
-      if (heroCopyRef.current) {
-        heroCopyRef.current.style.transform = "none";
-        heroCopyRef.current.style.opacity = "1";
-      }
-      if (stageRef.current) {
-        stageRef.current.style.transform = "none";
-      }
-      if (scrollCueRef.current) {
-        scrollCueRef.current.style.opacity = "0";
-        scrollCueRef.current.style.transform = "none";
-      }
-      if (phaseBarRef.current) {
-        phaseBarRef.current.style.transform = "scaleX(1)";
-      }
-      for (let i = 0; i < TRAYS.length; i += 1) {
-        const trayEl = trayRefs.current[i];
-        const fillEl = trayFillRefs.current[i];
-        if (trayEl) {
-          trayEl.style.opacity = "1";
-          trayEl.style.transform = "none";
-        }
-        if (fillEl) {
-          fillEl.style.transform = "scaleX(1)";
-        }
-      }
-      if (cashlessRef.current) {
-        cashlessRef.current.style.opacity = "1";
-        cashlessRef.current.style.transform = "none";
-      }
-      if (plugRef.current) {
-        plugRef.current.style.opacity = "1";
-        plugRef.current.style.transform = "none";
-      }
-      for (let i = 0; i < stats.length; i += 1) {
-        const statEl = statRefs.current[i];
-        if (statEl) {
-          statEl.style.opacity = "1";
-          statEl.style.transform = "none";
-        }
-      }
-      if (lastPhaseRef.current !== 2) {
-        lastPhaseRef.current = 2;
-        setActivePhase(2);
-      }
-    };
+    manualPhaseRef.current = manualPhase;
+  }, [manualPhase]);
 
-    if (reducedMotion) {
-      resetFullVisible();
+  const applyPointerStyle = useCallback((progress: number) => {
+    const p = clamp01(progress);
+    pointerProgressRef.current = p;
+
+    if (pointerGroupRef.current) {
+      pointerGroupRef.current.style.opacity = p.toFixed(3);
+    }
+    if (pointerPathRef.current) {
+      const len = pointerLengthRef.current;
+      if (len > 0) {
+        pointerPathRef.current.style.strokeDasharray = `${len.toFixed(2)}`;
+        pointerPathRef.current.style.strokeDashoffset = (len * (1 - p)).toFixed(2);
+      }
+    }
+    if (pointerEndDotRef.current) {
+      const dotOpacity = clamp01((p - 0.72) / 0.28);
+      pointerEndDotRef.current.style.opacity = dotOpacity.toFixed(3);
+    }
+  }, []);
+
+  const measurePointer = useCallback(() => {
+    const stageEl = stageContainerRef.current;
+    const readerEl = cutawayRef.current?.getPaymentAnchorElement();
+    const card3El = card3AnchorRef.current;
+    const pathEl = pointerPathRef.current;
+
+    if (!stageEl || !readerEl || !card3El || !pathEl) return;
+
+    const stageRect = stageEl.getBoundingClientRect();
+    if (stageRect.width < 1 || stageRect.height < 1) return;
+
+    const readerRect = readerEl.getBoundingClientRect();
+    const card3Rect = card3El.getBoundingClientRect();
+
+    const x1 = readerRect.left + readerRect.width / 2 - stageRect.left;
+    const y1 = readerRect.top + readerRect.height / 2 - stageRect.top;
+    const x2 = card3Rect.left + card3Rect.width / 2 - stageRect.left;
+    const y2 = card3Rect.top + card3Rect.height / 2 - stageRect.top;
+
+    // Only build a horizontal/elbow bridge when the two columns sit side-by-side (`sm+`)
+    if (x2 <= x1 + 6) {
+      pathEl.setAttribute("d", "");
+      pointerLengthRef.current = 0;
+      hasPointerMeasuredRef.current = false;
       return;
     }
 
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const elbowX = x1 + Math.max(16, dx * 0.42);
+    const radius = Math.min(10, Math.abs(dy) / 2, Math.max(0, elbowX - x1), Math.max(0, x2 - elbowX));
+    const signY = dy >= 0 ? 1 : -1;
+
+    const d =
+      Math.abs(dy) < 2 || radius < 1
+        ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`
+        : [
+            `M ${x1.toFixed(1)} ${y1.toFixed(1)}`,
+            `L ${(elbowX - radius).toFixed(1)} ${y1.toFixed(1)}`,
+            `Q ${elbowX.toFixed(1)} ${y1.toFixed(1)} ${elbowX.toFixed(1)} ${(y1 + signY * radius).toFixed(1)}`,
+            `L ${elbowX.toFixed(1)} ${(y2 - signY * radius).toFixed(1)}`,
+            `Q ${elbowX.toFixed(1)} ${y2.toFixed(1)} ${(elbowX + radius).toFixed(1)} ${y2.toFixed(1)}`,
+            `L ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+          ].join(" ");
+
+    pathEl.setAttribute("d", d);
+
+    const cx1 = x1.toFixed(1);
+    const cy1 = y1.toFixed(1);
+    const cx2 = x2.toFixed(1);
+    const cy2 = y2.toFixed(1);
+    if (pointerStartGlowRef.current) {
+      pointerStartGlowRef.current.setAttribute("cx", cx1);
+      pointerStartGlowRef.current.setAttribute("cy", cy1);
+    }
+    if (pointerStartDotRef.current) {
+      pointerStartDotRef.current.setAttribute("cx", cx1);
+      pointerStartDotRef.current.setAttribute("cy", cy1);
+    }
+    if (pointerEndDotRef.current) {
+      pointerEndDotRef.current.setAttribute("cx", cx2);
+      pointerEndDotRef.current.setAttribute("cy", cy2);
+    }
+
+    try {
+      pointerLengthRef.current = pathEl.getTotalLength();
+    } catch {
+      pointerLengthRef.current = Math.hypot(dx, dy);
+    }
+    hasPointerMeasuredRef.current = true;
+    applyPointerStyle(pointerProgressRef.current);
+  }, [applyPointerStyle]);
+
+  const applyDiscreteState = useCallback(
+    (phase: number, allReadable: boolean) => {
+      const clampedPhase = Math.min(2, Math.max(0, phase));
+      const frame = DISCRETE_FRAMES[clampedPhase] ?? DISCRETE_FRAMES[1];
+      cutawayRef.current?.applyFrame(frame);
+
+      if (heroCopyRef.current) {
+        heroCopyRef.current.style.transform = "none";
+      }
+      if (scrollCueRef.current) {
+        scrollCueRef.current.style.opacity = "0";
+      }
+      if (phaseBarRef.current) {
+        const barScale = clampedPhase === 0 ? 0.33 : clampedPhase === 1 ? 0.66 : 1;
+        phaseBarRef.current.style.transform = `scaleX(${barScale.toFixed(3)})`;
+      }
+
+      for (let i = 0; i < BEAT_CARDS.length; i += 1) {
+        const cardEl = cardRefs.current[i];
+        if (!cardEl) continue;
+        const opacity = allReadable ? 1 : i === clampedPhase ? 1 : 0.72;
+        cardEl.style.opacity = opacity.toFixed(3);
+        cardEl.style.transform = "translate3d(0, 0, 0)";
+      }
+
+      for (let i = 0; i < stats.length; i += 1) {
+        const statEl = statRefs.current[i];
+        if (!statEl) continue;
+        statEl.style.opacity = "1";
+        statEl.style.transform = "none";
+      }
+
+      applyPointerStyle(clampedPhase === 2 ? 1 : 0);
+    },
+    [applyPointerStyle, stats.length]
+  );
+
+  // Main viewport & scroll choreography loop
+  useEffect(() => {
+    const syncViewportFlag = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobileView(mobile);
+      if (!mobile && manualPhaseRef.current !== null && !reducedMotion) {
+        manualPhaseRef.current = null;
+        setManualPhase(null);
+      }
+    };
+
+    syncViewportFlag();
+
+    if (reducedMotion) {
+      const initialPhase = manualPhaseRef.current ?? 1;
+      applyDiscreteState(initialPhase, true);
+      const raf = window.requestAnimationFrame(() => {
+        if (initialPhase === 2 || !hasPointerMeasuredRef.current) {
+          measurePointer();
+        }
+      });
+      const ro =
+        typeof ResizeObserver !== "undefined" && stageContainerRef.current
+          ? new ResizeObserver(() => {
+              if ((manualPhaseRef.current ?? 1) !== 1) {
+                measurePointer();
+              }
+            })
+          : null;
+      if (ro && stageContainerRef.current) {
+        ro.observe(stageContainerRef.current);
+      }
+      window.addEventListener("resize", syncViewportFlag, { passive: true });
+      return () => {
+        window.cancelAnimationFrame(raf);
+        ro?.disconnect();
+        window.removeEventListener("resize", syncViewportFlag);
+      };
+    }
+
     const section = sectionRef.current;
-    if (!section) return;
+    const stageEl = stageContainerRef.current;
+    if (!section || !stageEl) return;
 
     let rafId: number | null = null;
+    let pointerSettleTimer: number | null = null;
 
     const update = () => {
       rafId = null;
 
+      // Mobile (<1024px): non-sticky vertical flow
       if (window.innerWidth < 1024) {
-        resetFullVisible();
+        if (heroCopyRef.current) {
+          heroCopyRef.current.style.transform = "none";
+        }
+        if (scrollCueRef.current) {
+          scrollCueRef.current.style.opacity = "0";
+        }
+        for (let i = 0; i < stats.length; i += 1) {
+          const statEl = statRefs.current[i];
+          if (!statEl) continue;
+          statEl.style.opacity = "1";
+          statEl.style.transform = "none";
+        }
+
+        // If user manually tapped a state pill or card, hold that state cleanly
+        if (manualPhaseRef.current !== null) {
+          applyDiscreteState(manualPhaseRef.current, false);
+          return;
+        }
+
+        // Gentle viewport-position scrub as user scrolls past the vending machine
+        const rect = stageEl.getBoundingClientRect();
+        const vh = Math.max(1, window.innerHeight);
+        const centerY = rect.top + rect.height / 2;
+        const pMobile = clamp01((0.78 * vh - centerY) / (0.58 * vh));
+
+        const openIn = easeInOutCubic(rangeProgress(pMobile, 0.08, 0.36));
+        const openOut = easeInOutCubic(rangeProgress(pMobile, 0.68, 0.92));
+        const openAmount = openIn * (1 - openOut);
+        const orbitDrift = rangeProgress(pMobile, 0.36, 0.68) * 2 - 1;
+        const focus = openAmount;
+        const beacon = easeOutCubic(rangeProgress(pMobile, 0.8, 0.96));
+        const sealedRim = easeOutCubic(rangeProgress(pMobile, 0.8, 0.96));
+
+        cutawayRef.current?.applyFrame({
+          openAmount,
+          orbitDrift,
+          snacksFocus: focus * 0.9,
+          drinksFocus: focus * 0.95,
+          paymentBeacon: beacon,
+          sealedRim,
+        });
+
+        if (phaseBarRef.current) {
+          phaseBarRef.current.style.transform = `scaleX(${clamp01(0.18 + pMobile * 0.82).toFixed(3)})`;
+        }
+
+        const nextPhase = pMobile < 0.22 ? 0 : pMobile < 0.78 ? 1 : 2;
+        for (let i = 0; i < BEAT_CARDS.length; i += 1) {
+          const cardEl = cardRefs.current[i];
+          if (!cardEl) continue;
+          const opacity = i === nextPhase ? 1 : 0.72;
+          cardEl.style.opacity = opacity.toFixed(3);
+          cardEl.style.transform = "translate3d(0, 0, 0)";
+        }
+
+        const isClosedNow = openAmount < 0.02;
+        if (isClosedNow && (!wasClosedRef.current || !hasPointerMeasuredRef.current)) {
+          measurePointer();
+        }
+        wasClosedRef.current = isClosedNow;
+        applyPointerStyle(beacon);
+
+        if (nextPhase !== lastPhaseRef.current) {
+          lastPhaseRef.current = nextPhase;
+          setActivePhase(nextPhase);
+        }
         return;
       }
 
+      // Desktop (>=1024px): sticky 280vh 3-beat keynote choreography
       const rect = section.getBoundingClientRect();
       const stickyOffset = 52;
       const stickyHeight = Math.max(1, window.innerHeight - stickyOffset);
       const scrollTravel = Math.max(1, section.offsetHeight - stickyHeight);
       const progress = clamp01((stickyOffset - rect.top) / scrollTravel);
 
-      // Phase 1 (0 -> 0.45): Headline & CTAs gently scale and lift
-      const p1 = easeOutCubic(rangeProgress(progress, 0, 0.45));
+      // Beat timings
+      const openUp = easeInOutCubic(rangeProgress(progress, 0.15, 0.34));
+      const closeDown = easeInOutCubic(rangeProgress(progress, 0.66, 0.84));
+      const openAmount = openUp * (1 - closeDown);
+
+      const orbitDrift =
+        progress <= 0.34 ? -1 : progress >= 0.66 ? 1 : rangeProgress(progress, 0.34, 0.66) * 2 - 1;
+
+      const openPresence =
+        easeInOutCubic(rangeProgress(progress, 0.2, 0.36)) *
+        (1 - easeInOutCubic(rangeProgress(progress, 0.62, 0.78)));
+      const snacksWave = 1 - Math.abs(rangeProgress(progress, 0.3, 0.54) * 2 - 1);
+      const drinksWave = 1 - Math.abs(rangeProgress(progress, 0.44, 0.68) * 2 - 1);
+      const snacksFocus = clamp01(openPresence * (0.72 + 0.28 * snacksWave));
+      const drinksFocus = clamp01(openPresence * (0.72 + 0.28 * drinksWave));
+
+      const sealedRim = easeOutCubic(rangeProgress(progress, 0.78, 0.9));
+      const paymentBeacon = easeOutCubic(rangeProgress(progress, 0.78, 0.92));
+      const pointerProgress = easeOutCubic(rangeProgress(progress, 0.78, 0.92));
+
+      cutawayRef.current?.applyFrame({
+        openAmount,
+        orbitDrift,
+        snacksFocus,
+        drinksFocus,
+        paymentBeacon,
+        sealedRim,
+      });
+
+      // Subtle copy lift across scroll without fading headline legibility
       if (heroCopyRef.current) {
-        const copyScale = 1 - p1 * 0.04;
-        const copyY = -p1 * 18;
-        heroCopyRef.current.style.transform = `translate3d(0, ${copyY.toFixed(2)}px, 0) scale(${copyScale.toFixed(4)})`;
+        const copyY = -progress * 10;
+        heroCopyRef.current.style.transform = `translate3d(0, ${copyY.toFixed(2)}px, 0)`;
       }
 
-      // Phase 2 (0 -> 0.35 elevation, 0.14 -> 0.85 hardware telemetry lighting)
-      const pStage = easeOutCubic(rangeProgress(progress, 0, 0.35));
-      if (stageRef.current) {
-        const stageY = (1 - pStage) * 14;
-        const stageScale = 0.975 + pStage * 0.025;
-        stageRef.current.style.transform = `translate3d(0, ${stageY.toFixed(2)}px, 0) scale(${stageScale.toFixed(4)})`;
-      }
-
+      // Hairline scrub progress rail beneath cards
       if (phaseBarRef.current) {
-        const barScale = clamp01(0.14 + progress * 0.86);
-        phaseBarRef.current.style.transform = `scaleX(${barScale.toFixed(4)})`;
+        phaseBarRef.current.style.transform = `scaleX(${clamp01(0.08 + progress * 0.92).toFixed(4)})`;
       }
 
-      for (let i = 0; i < TRAYS.length; i += 1) {
-        const tray = TRAYS[i];
-        const trayEl = trayRefs.current[i];
-        const fillEl = trayFillRefs.current[i];
-        const pTray = easeOutCubic(
-          rangeProgress(progress, tray.threshold, tray.threshold + 0.14)
-        );
-        if (trayEl) {
-          const opacity = 0.34 + pTray * 0.66;
-          const y = (1 - pTray) * 4;
-          trayEl.style.opacity = opacity.toFixed(3);
-          trayEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
-        }
-        if (fillEl) {
-          const fillScale = 0.18 + pTray * 0.82;
-          fillEl.style.transform = `scaleX(${fillScale.toFixed(4)})`;
-        }
+      // Card choreography: 01 active at 0, 02 rises in Beat 02, 03 rises in Beat 03
+      const c0Open = rangeProgress(progress, 0.2, 0.32);
+      const c0Close = rangeProgress(progress, 0.7, 0.82);
+      const c0Opacity = 1 - 0.2 * c0Open + 0.02 * c0Close;
+
+      const c1In = easeOutCubic(rangeProgress(progress, 0.18, 0.3));
+      const c1Out = rangeProgress(progress, 0.7, 0.82);
+      const c1Opacity = 0.48 + 0.52 * c1In - 0.18 * c1Out;
+      const c1Y = (1 - c1In) * 6;
+
+      const c2In = easeOutCubic(rangeProgress(progress, 0.68, 0.8));
+      const c2Opacity = 0.48 + 0.52 * c2In;
+      const c2Y = (1 - c2In) * 6;
+
+      const cardStyles = [
+        { opacity: c0Opacity, y: 0 },
+        { opacity: c1Opacity, y: c1Y },
+        { opacity: c2Opacity, y: c2Y },
+      ];
+      for (let i = 0; i < BEAT_CARDS.length; i += 1) {
+        const cardEl = cardRefs.current[i];
+        if (!cardEl) continue;
+        cardEl.style.opacity = cardStyles[i].opacity.toFixed(3);
+        cardEl.style.transform = `translate3d(0, ${cardStyles[i].y.toFixed(2)}px, 0)`;
       }
 
-      const pCashless = easeOutCubic(rangeProgress(progress, 0.6, 0.78));
-      if (cashlessRef.current) {
-        cashlessRef.current.style.opacity = (0.36 + pCashless * 0.64).toFixed(3);
-        cashlessRef.current.style.transform = `translate3d(0, ${((1 - pCashless) * 5).toFixed(2)}px, 0)`;
-      }
-
-      const pPlug = easeOutCubic(rangeProgress(progress, 0.7, 0.86));
-      if (plugRef.current) {
-        plugRef.current.style.opacity = (0.36 + pPlug * 0.64).toFixed(3);
-        plugRef.current.style.transform = `translate3d(0, ${((1 - pPlug) * 5).toFixed(2)}px, 0)`;
-      }
-
-      // Phase 3 (0.52 -> 0.96): Staggered 4-stat illumination along the bottom rail
+      // Bottom 4-stat strip smoothly illuminates 0.55 -> 1.0 across 0.15 -> 0.88
       for (let i = 0; i < stats.length; i += 1) {
         const statEl = statRefs.current[i];
         if (!statEl) continue;
-        const start = 0.52 + i * 0.08;
-        const end = Math.min(0.98, start + 0.18);
+        const start = 0.15 + i * 0.16;
+        const end = Math.min(0.88, start + 0.25);
         const pStat = easeOutCubic(rangeProgress(progress, start, end));
-        statEl.style.opacity = (0.38 + pStat * 0.62).toFixed(3);
-        statEl.style.transform = `translate3d(0, ${((1 - pStat) * 10).toFixed(2)}px, 0)`;
+        statEl.style.opacity = (0.55 + pStat * 0.45).toFixed(3);
+        statEl.style.transform = `translate3d(0, ${((1 - pStat) * 4).toFixed(2)}px, 0)`;
       }
 
-      // Scroll cue fades cleanly once user starts scrolling
+      // Scroll cue fades cleanly over 0.00 -> 0.10
       if (scrollCueRef.current) {
-        const cueOpacity = clamp01(1 - progress / 0.12);
+        const cueOpacity = clamp01(1 - progress / 0.1);
         scrollCueRef.current.style.opacity = cueOpacity.toFixed(3);
-        scrollCueRef.current.style.transform = `translate3d(0, ${((1 - cueOpacity) * 8).toFixed(2)}px, 0)`;
+        scrollCueRef.current.style.transform = `translate3d(0, ${((1 - cueOpacity) * 6).toFixed(2)}px, 0)`;
       }
 
-      const nextPhase = progress < 0.34 ? 0 : progress < 0.68 ? 1 : 2;
+      // Re-measure SVG pointer whenever machine settles closed so anchor locks pixel-exact
+      const isClosedNow = openAmount < 0.02;
+      if (isClosedNow && (!wasClosedRef.current || !hasPointerMeasuredRef.current)) {
+        measurePointer();
+      }
+      wasClosedRef.current = isClosedNow;
+      applyPointerStyle(pointerProgress);
+
+      const nextPhase = progress < 0.24 ? 0 : progress < 0.74 ? 1 : 2;
       if (nextPhase !== lastPhaseRef.current) {
         lastPhaseRef.current = nextPhase;
         setActivePhase(nextPhase);
@@ -235,47 +502,124 @@ export function StickyHeroStage({
       }
     };
 
+    const onResize = () => {
+      syncViewportFlag();
+      if (wasClosedRef.current) {
+        measurePointer();
+      } else {
+        hasPointerMeasuredRef.current = false;
+      }
+      schedule();
+    };
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            if (wasClosedRef.current || (window.innerWidth < 1024 && manualPhaseRef.current === 2)) {
+              measurePointer();
+            } else {
+              hasPointerMeasuredRef.current = false;
+            }
+            schedule();
+          })
+        : null;
+    ro?.observe(stageEl);
+
+    // Measure once right after layout settles when closed at progress=0
     update();
+    pointerSettleTimer = window.setTimeout(() => {
+      if (wasClosedRef.current) {
+        measurePointer();
+      }
+    }, 120);
+
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      }
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      if (pointerSettleTimer !== null) window.clearTimeout(pointerSettleTimer);
     };
-  }, [reducedMotion, stats.length]);
+  }, [applyDiscreteState, applyPointerStyle, measurePointer, reducedMotion, stats.length]);
+
+  // Apply discrete state updates whenever user toggles via pill/card on mobile or reducedMotion
+  useEffect(() => {
+    if (reducedMotion) {
+      const targetPhase = manualPhase ?? 1;
+      applyDiscreteState(targetPhase, true);
+      if (targetPhase === 2) {
+        const raf = window.requestAnimationFrame(() => measurePointer());
+        return () => window.cancelAnimationFrame(raf);
+      }
+      return;
+    }
+
+    if (isMobileView && manualPhase !== null) {
+      applyDiscreteState(manualPhase, false);
+      if (manualPhase === 2) {
+        applyPointerStyle(0);
+        const timer = window.setTimeout(() => {
+          measurePointer();
+          applyPointerStyle(1);
+        }, 620);
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, [applyDiscreteState, applyPointerStyle, isMobileView, manualPhase, measurePointer, reducedMotion]);
+
+  const handleSelectPhase = (index: number) => {
+    if (reducedMotion || (typeof window !== "undefined" && window.innerWidth < 1024)) {
+      manualPhaseRef.current = index;
+      setManualPhase(index);
+      return;
+    }
+
+    const section = sectionRef.current;
+    const beat = BEAT_CARDS[index];
+    if (!section || !beat) return;
+
+    const rect = section.getBoundingClientRect();
+    const sectionTop = rect.top + window.scrollY;
+    const stickyOffset = 52;
+    const stickyHeight = Math.max(1, window.innerHeight - stickyOffset);
+    const scrollTravel = Math.max(1, section.offsetHeight - stickyHeight);
+    const targetY = sectionTop - stickyOffset + beat.targetProgress * scrollTravel;
+
+    window.scrollTo({ top: targetY, behavior: "smooth" });
+  };
 
   const headlineLines = headline.split("\n");
-  const currentPhase = PHASES[activePhase] ?? PHASES[0];
+  const effectivePhase = reducedMotion ? (manualPhase ?? 1) : (manualPhase ?? activePhase);
+  const interactiveMode = !reducedMotion && isMobileView && manualPhase !== null;
 
   return (
     <section
       id="top"
       ref={sectionRef}
       className={`relative bg-[#000000] text-[#ffffff] ${
-        reducedMotion ? "" : "lg:min-h-[195vh]"
+        reducedMotion ? "" : "lg:min-h-[280vh]"
       }`}
     >
       <div
         className={
           reducedMotion
             ? "relative"
-            : "relative lg:sticky lg:top-[52px] lg:flex lg:h-[calc(100vh-52px)] lg:flex-col lg:justify-between lg:overflow-hidden"
+            : "relative lg:sticky lg:top-[52px] lg:flex lg:h-[calc(100vh-52px)] lg:flex-col lg:justify-between lg:overflow-x-clip"
         }
       >
         {/* Main Hero Stage */}
-        <div className="mx-auto flex w-full max-w-[1200px] flex-1 items-center px-[22px] pb-10 pt-12 sm:pt-16 lg:py-4 xl:py-6">
-          <div className="grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-12 xl:gap-16">
-            {/* Phase 1: Editorial Monumental Copy & CTAs */}
+        <div className="mx-auto flex w-full max-w-[1200px] flex-1 items-center px-[22px] pb-10 pt-10 sm:pt-14 lg:py-3 xl:py-5">
+          <div className="grid w-full items-center gap-10 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-8 xl:gap-12">
+            {/* Left Column: Editorial Monumental Copy & CTAs */}
             <div ref={heroCopyRef} className="min-w-0 origin-left will-change-transform">
               <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.014em] text-[#2997ff]">
                 {eyebrow}
               </p>
 
-              <h1 className="mt-3 text-[34px] font-semibold leading-[1.07] tracking-[-0.024em] text-[#ffffff] sm:text-[48px] lg:text-[56px] xl:text-[64px]">
+              <h1 className="mt-3 text-[34px] font-semibold leading-[1.07] tracking-[-0.024em] text-[#ffffff] sm:text-[46px] lg:text-[44px] xl:text-[52px]">
                 {headlineLines.map((line, index) => (
                   <span key={`${line}-${index}`} className="block">
                     {line}
@@ -283,14 +627,14 @@ export function StickyHeroStage({
                 ))}
               </h1>
 
-              <p className="mt-4 max-w-[520px] text-[17px] font-light leading-[1.47] tracking-[-0.012em] text-[#cccccc] lg:text-[20px] lg:leading-[1.4]">
+              <p className="mt-4 max-w-[440px] text-[17px] font-light leading-[1.47] tracking-[-0.012em] text-[#cccccc] lg:text-[19px] lg:leading-[1.42]">
                 {subheadline}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3.5">
                 <a
                   href={primaryCta.href}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0066cc] px-[22px] py-[11px] text-[17px] font-normal leading-none tracking-[-0.022em] text-[#ffffff] transition-[background-color,transform] duration-150 hover:bg-[#0071e3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3] active:scale-95"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0066cc] px-[22px] py-[11px] text-[17px] font-normal leading-none tracking-[-0.022em] text-[#ffffff] transition-[background-color,transform] duration-150 hover:bg-[#0071e3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2997ff] active:scale-95"
                 >
                   {primaryCta.label}
                 </a>
@@ -299,7 +643,7 @@ export function StickyHeroStage({
                   href={secondaryCta.href}
                   target={secondaryCta.external ? "_blank" : undefined}
                   rel={secondaryCta.external ? "noopener noreferrer" : undefined}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#2997ff] bg-transparent px-[22px] py-[11px] text-[17px] font-normal leading-none tracking-[-0.022em] text-[#2997ff] transition-[background-color,transform] duration-150 hover:bg-[#2997ff]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3] active:scale-95"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#2997ff] bg-transparent px-[22px] py-[11px] text-[17px] font-normal leading-none tracking-[-0.022em] text-[#2997ff] transition-[background-color,transform] duration-150 hover:bg-[#2997ff]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2997ff] active:scale-95"
                 >
                   {secondaryCta.label}
                 </a>
@@ -310,216 +654,156 @@ export function StickyHeroStage({
               </p>
             </div>
 
-            {/* Phase 2: Product Showcase + 6-Tray Hardware Telemetry Module */}
-            <div ref={stageRef} className="min-w-0 will-change-transform">
-              <div className="rounded-[18px] border border-white/[0.12] bg-[#1d1d1f] p-4 sm:p-5 lg:p-4">
-                {/* Live Scroll-Phase Readout Header */}
-                <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-white/[0.12] pb-2.5">
-                  <div
-                    className="flex min-w-0 items-center gap-2.5"
-                    aria-live="polite"
-                  >
-                    <span className="inline-flex h-6 items-center rounded-full bg-[#272729] px-2.5 text-[12px] font-semibold tabular-nums tracking-[-0.01em] text-[#2997ff]">
-                      {currentPhase.num}
-                    </span>
-                    <span className="truncate text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#ffffff]">
-                      {currentPhase.label}
-                    </span>
-                  </div>
+            {/* Right Stage: Floating 3D Cutaway Vending Machine + 3 Beat Message Cards */}
+            <div
+              ref={stageContainerRef}
+              className="relative min-w-0 grid items-center gap-6 sm:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-7"
+            >
+              {/* Left Sub-Column: Floating Vending Machine Rig (zero outer card border) */}
+              <div className="relative z-10 min-w-0 overflow-visible py-2">
+                <VendingMachineCutaway
+                  ref={cutawayRef}
+                  interactiveMode={interactiveMode}
+                />
 
-                  <div className="hidden items-center gap-1.5 sm:flex" aria-hidden="true">
-                    {PHASES.map((phase, idx) => (
-                      <span
-                        key={phase.num}
-                        className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${
-                          idx <= activePhase
-                            ? "w-5 bg-[#2997ff]"
-                            : "w-2 bg-white/[0.18]"
+                {/* Compact 3-state segmented control on mobile (<1024px) & reduced-motion */}
+                <div
+                  role="group"
+                  aria-label="Vending machine view state"
+                  className={`mt-5 w-full items-center justify-center gap-1.5 ${
+                    reducedMotion ? "flex" : "flex lg:hidden"
+                  }`}
+                >
+                  {BEAT_CARDS.map((beat, idx) => {
+                    const isActive = effectivePhase === idx;
+                    return (
+                      <button
+                        key={beat.num}
+                        type="button"
+                        onClick={() => handleSelectPhase(idx)}
+                        aria-pressed={isActive}
+                        className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border px-2.5 text-[12px] font-semibold tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2997ff] ${
+                          isActive
+                            ? "border-[#2997ff] bg-[#2997ff]/15 text-[#ffffff]"
+                            : "border-white/[0.14] bg-[#1d1d1f]/70 text-[#cccccc] hover:border-white/[0.28]"
                         }`}
-                      />
-                    ))}
-                  </div>
+                      >
+                        <span className={isActive ? "text-[#2997ff] tabular-nums" : "text-[#cccccc]/70 tabular-nums"}>
+                          {beat.num}
+                        </span>
+                        <span className="whitespace-nowrap">{beat.pill}</span>
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
 
-                {/* Inner 2-column hardware showcase: Product Render + 6-Tray Matrix */}
-                <div className="grid gap-3.5 sm:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)] sm:items-stretch">
-                  {/* Product Render Frame (ONLY permitted product shadow in system) */}
-                  <figure className="flex flex-col justify-between rounded-[11px] border border-white/[0.12] bg-[#272729] p-3">
-                    <div
-                      className="overflow-hidden rounded-[18px] bg-[#000000]"
+              {/* Right Sub-Column: 3 Stacked Clickable Message Cards + Hairline Scrub Rail */}
+              <div className="relative z-10 flex min-w-0 flex-col gap-3">
+                {BEAT_CARDS.map((beat, idx) => {
+                  const isActive = effectivePhase === idx;
+                  const initialOpacity = idx === 0 ? 1 : 0.48;
+                  const initialY = idx === 0 ? 0 : 6;
+                  return (
+                    <button
+                      key={beat.num}
+                      ref={(el) => {
+                        cardRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      onClick={() => handleSelectPhase(idx)}
+                      aria-pressed={isActive}
+                      className={`group relative w-full cursor-pointer rounded-[14px] border px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-300 will-change-[transform,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2997ff] ${
+                        isActive
+                          ? "border-[#2997ff]/80 bg-[#1d1d1f]/95 shadow-[0_0_24px_rgba(41,151,255,0.12)]"
+                          : "border-white/[0.12] bg-[#1d1d1f]/65 hover:border-white/[0.26]"
+                      }`}
                       style={{
-                        boxShadow: "3px 5px 30px 0 rgba(0, 0, 0, 0.22)",
+                        opacity: initialOpacity,
+                        transform: `translate3d(0, ${initialY}px, 0)`,
                       }}
                     >
-                      <Image
-                        src={imageSrc}
-                        alt={imageAlt}
-                        width={1024}
-                        height={1024}
-                        priority
-                        sizes="(max-width: 640px) 84vw, (max-width: 1024px) 40vw, 240px"
-                        className="block aspect-square w-full object-cover"
-                      />
-                    </div>
-                    <figcaption className="mt-2.5 px-0.5">
-                      <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#ffffff]">
-                        {captionTitle}
-                      </p>
-                      <p className="mt-0.5 text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
-                        {captionSub}
-                      </p>
-                    </figcaption>
-                  </figure>
+                      {idx === 2 ? (
+                        <span
+                          ref={card3AnchorRef}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -left-[1px] top-1/2 h-0 w-0 -translate-y-1/2"
+                        />
+                      ) : null}
 
-                  {/* 6-Tray Hardware Telemetry Matrix */}
-                  <div className="flex flex-col justify-between rounded-[11px] border border-white/[0.12] bg-[#252527] p-3">
-                    <div>
-                      <div className="mb-2 flex items-center justify-between text-[12px] font-normal tracking-[-0.01em] text-[#cccccc]">
-                        <span>6-Tray Architecture</span>
-                        <span className="font-semibold text-[#2997ff]">
-                          3 Snack · 3 Chilled
+                      <div className="flex items-center gap-2.5">
+                        <span
+                          className={`inline-flex h-5 min-w-[26px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums tracking-[-0.01em] transition-colors duration-300 ${
+                            isActive
+                              ? "bg-[#2997ff] text-[#000000]"
+                              : "bg-[#272729] text-[#2997ff]"
+                          }`}
+                        >
+                          {beat.num}
+                        </span>
+                        <span className="text-[15px] font-semibold leading-[1.24] tracking-[-0.018em] text-[#ffffff]">
+                          {beat.title}
                         </span>
                       </div>
+                      <p className="mt-1.5 text-[13px] font-normal leading-[1.42] tracking-[-0.01em] text-[#cccccc]">
+                        {beat.body}
+                      </p>
+                    </button>
+                  );
+                })}
 
-                      <div className="space-y-1.5 lg:space-y-1">
-                        {TRAYS.map((tray, index) => {
-                          const isDrink = tray.kind === "drink";
-                          return (
-                            <div
-                              key={tray.id}
-                              ref={(el) => {
-                                trayRefs.current[index] = el;
-                              }}
-                              className="rounded-[8px] border border-white/[0.12] bg-[#1d1d1f] px-2.5 py-1.5 will-change-transform lg:py-1"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <span
-                                    className={`text-[11px] font-semibold tabular-nums ${
-                                      isDrink ? "text-[#2997ff]" : "text-[#ffffff]"
-                                    }`}
-                                  >
-                                    {tray.id}
-                                  </span>
-                                  <span className="truncate text-[12px] font-normal text-[#cccccc]">
-                                    {tray.title}
-                                  </span>
-                                </div>
-                                <span className="shrink-0 text-[10px] font-normal uppercase tracking-[0.04em] text-[#cccccc]/75">
-                                  {isDrink ? "Cold" : "Snack"}
-                                </span>
-                              </div>
-                              <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-white/[0.12]">
-                                <div
-                                  ref={(el) => {
-                                    trayFillRefs.current[index] = el;
-                                  }}
-                                  className={`h-full w-full origin-left will-change-transform ${
-                                    isDrink ? "bg-[#2997ff]" : "bg-[#ffffff]"
-                                  }`}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Cashless Reader + 13A Plug Hardware Badges */}
-                    <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-white/[0.12] pt-2.5">
-                      <div
-                        ref={cashlessRef}
-                        className="rounded-[8px] border border-white/[0.12] bg-[#1d1d1f] px-2.5 py-1.5 will-change-transform"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            aria-hidden="true"
-                            className="shrink-0 text-[#2997ff]"
-                          >
-                            <rect
-                              x="1.5"
-                              y="3.5"
-                              width="13"
-                              height="9"
-                              rx="2"
-                              stroke="currentColor"
-                              strokeWidth="1.4"
-                            />
-                            <path
-                              d="M1.5 6.5H14.5"
-                              stroke="currentColor"
-                              strokeWidth="1.4"
-                            />
-                          </svg>
-                          <span className="text-[12px] font-semibold text-[#ffffff]">
-                            Cashless
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-[11px] font-normal leading-[1.25] text-[#cccccc]">
-                          PayNow · Cards · Wallets
-                        </p>
-                      </div>
-
-                      <div
-                        ref={plugRef}
-                        className="rounded-[8px] border border-white/[0.12] bg-[#1d1d1f] px-2.5 py-1.5 will-change-transform"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            fill="none"
-                            aria-hidden="true"
-                            className="shrink-0 text-[#2997ff]"
-                          >
-                            <rect
-                              x="2"
-                              y="2"
-                              width="12"
-                              height="12"
-                              rx="2.5"
-                              stroke="currentColor"
-                              strokeWidth="1.4"
-                            />
-                            <path
-                              d="M8 5V7M5.5 9.5H7M9 9.5H10.5"
-                              stroke="currentColor"
-                              strokeWidth="1.4"
-                              strokeLinecap="round"
-                            />
-                          </svg>
-                          <span className="text-[12px] font-semibold text-[#ffffff]">
-                            13A Plug
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-[11px] font-normal leading-[1.25] text-[#cccccc]">
-                          Standard SG socket
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Hairline Scrub Progress Rail inside Stage */}
-                <div className="mt-3.5 h-[2px] w-full overflow-hidden bg-white/[0.12]">
+                {/* Hairline #2997ff Scrub Progress Rail */}
+                <div
+                  aria-hidden="true"
+                  className="mt-1 h-[2px] w-full overflow-hidden rounded-full bg-white/[0.12]"
+                >
                   <div
                     ref={phaseBarRef}
                     className="h-full w-full origin-left bg-[#2997ff] will-change-transform"
+                    style={{ transform: "scaleX(0.08)" }}
                   />
                 </div>
               </div>
+
+              {/* Dynamic ResizeObserver-aligned SVG Payment Hairline Pointer (sm+) */}
+              <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-20 hidden h-full w-full overflow-visible sm:block"
+              >
+                <g ref={pointerGroupRef} style={{ opacity: 0 }}>
+                  <circle
+                    ref={pointerStartGlowRef}
+                    r="8"
+                    fill="rgba(41,151,255,0.18)"
+                  />
+                  <path
+                    ref={pointerPathRef}
+                    fill="none"
+                    stroke="#2997ff"
+                    strokeWidth="1.25"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle
+                    ref={pointerStartDotRef}
+                    r="3.5"
+                    fill="#2997ff"
+                  />
+                  <circle
+                    ref={pointerEndDotRef}
+                    r="3"
+                    fill="#2997ff"
+                    style={{ opacity: 0 }}
+                  />
+                </g>
+              </svg>
             </div>
           </div>
         </div>
 
-        {/* Phase 3: 4-Stat Strip + Desktop Scroll Cue */}
+        {/* Bottom 4-Stat Strip + Desktop Scroll Cue */}
         <div className="border-t border-white/[0.12] bg-[#000000]">
-          <div className="mx-auto max-w-[1200px] px-[22px] py-5 lg:pb-14 lg:pt-3.5">
+          <div className="mx-auto max-w-[1200px] px-[22px] py-5 lg:pb-14 lg:pt-3">
             <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
               {stats.map((item, index) => (
                 <div
@@ -528,6 +812,7 @@ export function StickyHeroStage({
                     statRefs.current[index] = el;
                   }}
                   className="min-w-0 will-change-transform"
+                  style={{ opacity: 0.55 }}
                 >
                   <dt className="text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
                     {item.label}
