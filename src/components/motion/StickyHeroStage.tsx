@@ -522,7 +522,7 @@ export function StickyHeroStage({
     >
       {/* Single-DOM Responsive 2-Column Layout: desktop pins both columns; mobile scrolls intro above pinned 260vh machine track */}
       <div
-        className={`mx-auto max-w-[1200px] px-[22px] lg:grid lg:grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] lg:gap-8 xl:gap-10 ${
+        className={`mx-auto max-w-[1200px] px-[22px] lg:grid lg:grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] lg:gap-8 xl:max-w-[1360px] xl:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] xl:gap-8 ${
           reducedMotion ? "py-10 sm:py-14 lg:py-12" : "lg:min-h-[calc(280vh-108px)]"
         }`}
       >
@@ -589,7 +589,7 @@ export function StickyHeroStage({
           >
             <div
               ref={stageContainerRef}
-              className="relative grid min-w-0 items-center gap-3 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:gap-6"
+              className="relative grid min-w-0 items-center gap-3 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,0.72fr)] xl:gap-5"
             >
               {/* Left Sub-Column: Pinned 3/4 Vending Machine (stays fixed on screen while scrolling) */}
               <div className="relative z-10 min-w-0 overflow-visible">

@@ -533,6 +533,30 @@
   }
 }
 
+/* Hero machine frame. The 3/4 masters are 720×960. Show the machine large
+   enough that more of those source pixels reach the screen. */
+.vending-cutaway-frame {
+  max-width: min(100%, 300px, 36svh);
+}
+
+@media (min-width: 640px) {
+  .vending-cutaway-frame {
+    max-width: min(100%, 420px, 48svh);
+  }
+}
+
+@media (min-width: 1024px) {
+  .vending-cutaway-frame {
+    max-width: min(100%, 420px, 56vh);
+  }
+}
+
+@media (min-width: 1280px) {
+  .vending-cutaway-frame {
+    max-width: min(100%, 540px, 72vh);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
