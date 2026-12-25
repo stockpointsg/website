@@ -10,6 +10,7 @@ export interface CutawayFrameState {
   paymentBeacon: number; // 0..1 pulsing #2997ff PayNow/NFC beacon intensity
   sealedRim: number; // 0..1 crisp #2997ff closed glass polygon accent glow
   zoomAmount: number; // 0..1 camera push into the snack and drink trays
+  frontalAmount: number; // 0..1 crossfade from the 3/4 machine to the straight frontal view
 }
 
 export interface VendingMachineCutawayHandle {
@@ -41,6 +42,8 @@ export const VendingMachineCutaway = forwardRef<
 >(function VendingMachineCutaway({ className = "" }, ref) {
   const ambientGlowRef = useRef<HTMLDivElement>(null);
   const zoomWrapRef = useRef<HTMLDivElement>(null);
+  const threeQuarterRef = useRef<HTMLDivElement>(null);
+  const frontalImgRef = useRef<HTMLImageElement>(null);
   const bodyWrapRef = useRef<HTMLDivElement>(null);
   const closedImgRef = useRef<HTMLImageElement>(null);
   const doorWrapRef = useRef<HTMLDivElement>(null);
@@ -56,6 +59,8 @@ export const VendingMachineCutaway = forwardRef<
     paymentReaderAnchor,
     itemZoomOrigin,
     itemZoomScale,
+    frontalZoomOrigin,
+    frontalZoomScale,
   } = VENDING_GEOMETRY;
 
   useImperativeHandle(ref, () => ({
@@ -66,16 +71,27 @@ export const VendingMachineCutaway = forwardRef<
       const beacon = clamp01(state.paymentBeacon);
       const sealed = clamp01(state.sealedRim);
       const zoom = clamp01(state.zoomAmount);
+      const frontal = clamp01(state.frontalAmount);
+      const threeQuarter = 1 - frontal;
 
       // 1. Subtle pure radial ambient glow behind the open cabinet interior
       if (ambientGlowRef.current) {
         ambientGlowRef.current.style.opacity = (0.08 + glow * 0.24 + beacon * 0.08).toFixed(3);
       }
 
-      // Point 2: push the camera into the tray window so the snacks and drinks fill the frame
+      // Point 2 turns to the straight frontal photograph, then pushes into its trays
       if (zoomWrapRef.current) {
-        const scale = 1 + zoom * (itemZoomScale - 1);
+        const origin = frontal > 0.5 ? frontalZoomOrigin : itemZoomOrigin;
+        const zoomScale = frontal > 0.5 ? frontalZoomScale : itemZoomScale;
+        const scale = 1 + zoom * (zoomScale - 1);
+        zoomWrapRef.current.style.transformOrigin = `${origin.x}% ${origin.y}%`;
         zoomWrapRef.current.style.transform = `scale(${scale.toFixed(4)})`;
+      }
+      if (threeQuarterRef.current) {
+        threeQuarterRef.current.style.opacity = threeQuarter.toFixed(3);
+      }
+      if (frontalImgRef.current) {
+        frontalImgRef.current.style.opacity = frontal.toFixed(3);
       }
 
       // 2. Layer 1: Cabinet body gentle counter-shift to keep the exploded silhouette centered
@@ -158,6 +174,11 @@ export const VendingMachineCutaway = forwardRef<
               transformOrigin: `${itemZoomOrigin.x}% ${itemZoomOrigin.y}%`,
             }}
           >
+            <div
+              ref={threeQuarterRef}
+              className="absolute inset-0 will-change-[opacity]"
+              style={{ opacity: 1 }}
+            >
             {/* Layer 1: Studio-lit 3/4 Open Cabinet Body + Seamless Closed Idle Shell */}
             <div
               ref={bodyWrapRef}
@@ -282,6 +303,20 @@ export const VendingMachineCutaway = forwardRef<
                 />
               </div>
             </div>
+            </div>
+
+            <img
+              ref={frontalImgRef}
+              src={VENDING_ASSETS.frontal}
+              alt="StockPoint 6-tray vending machine, straight frontal view"
+              width={VENDING_GEOMETRY.frontalWidth}
+              height={VENDING_GEOMETRY.frontalHeight}
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 h-full w-full object-contain will-change-[opacity]"
+              style={{ opacity: 0 }}
+            />
           </div>
         </div>
 
