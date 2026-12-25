@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type PointerEvent } from "react";
 import { useReducedMotion } from "./useReducedMotion";
 import {
   VendingMachineCutaway,
@@ -90,6 +90,50 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+const OPEN_SEQUENCE_MS = 1800;
+const POINT_SETTLE_MS = 420;
+
+function lerp(from: number, to: number, t: number): number {
+  return from + (to - from) * t;
+}
+
+function mixFrame(from: CutawayFrameState, to: CutawayFrameState, t: number): CutawayFrameState {
+  const eased = easeInOutCubic(clamp01(t));
+  return {
+    openAmount: lerp(from.openAmount, to.openAmount, eased),
+    orbitDrift: lerp(from.orbitDrift, to.orbitDrift, eased),
+    snacksFocus: lerp(from.snacksFocus, to.snacksFocus, eased),
+    drinksFocus: lerp(from.drinksFocus, to.drinksFocus, eased),
+    paymentBeacon: lerp(from.paymentBeacon, to.paymentBeacon, eased),
+    sealedRim: lerp(from.sealedRim, to.sealedRim, eased),
+  };
+}
+
+/** Beat 02 plays as a sequence: cabinet opens, snack trays light, then chilled drink trays. */
+function openSequenceFrame(progress: number): CutawayFrameState {
+  const t = clamp01(progress);
+  return {
+    openAmount: easeInOutCubic(rangeProgress(t, 0.06, 0.5)),
+    orbitDrift: -0.4 + rangeProgress(t, 0.18, 0.92) * 0.8,
+    snacksFocus: easeOutCubic(rangeProgress(t, 0.4, 0.66)) * 0.95,
+    drinksFocus: easeOutCubic(rangeProgress(t, 0.6, 0.9)) * 0.96,
+    paymentBeacon: 0,
+    sealedRim: 0,
+  };
+}
+
+function openIdleFrame(elapsedMs: number): CutawayFrameState {
+  const wave = Math.sin(elapsedMs / 920);
+  return {
+    openAmount: 1,
+    orbitDrift: wave * 0.5,
+    snacksFocus: 0.78 + 0.18 * Math.max(0, wave),
+    drinksFocus: 0.78 + 0.18 * Math.max(0, -wave),
+    paymentBeacon: 0,
+    sealedRim: 0,
+  };
+}
+
 /**
  * Pure-black `#000000` Apple keynote hero stage with a floating CSS 3D vending machine cutaway.
  * - Desktop (`>=1024px`, motion enabled): sticky 280vh 3-beat scroll choreography via passive scroll + rAF refs.
@@ -130,14 +174,37 @@ export function StickyHeroStage({
 
   const [activePhase, setActivePhase] = useState<number>(0);
   const [manualPhase, setManualPhase] = useState<number | null>(null);
+  const [selectedPhase, setSelectedPhase] = useState<number | null>(null);
   const [isMobileView, setIsMobileView] = useState<boolean>(false);
 
   const lastPhaseRef = useRef<number>(0);
   const manualPhaseRef = useRef<number | null>(null);
+  const selectedPhaseRef = useRef<number | null>(null);
+  const selectionModeRef = useRef<"hover" | "lock" | null>(null);
+  const currentFrameRef = useRef<CutawayFrameState>(DISCRETE_FRAMES[0]);
+  const sceneRafRef = useRef<number | null>(null);
+  const ignoreScrollUntilRef = useRef<number>(0);
+  const scheduleScrollRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     manualPhaseRef.current = manualPhase;
   }, [manualPhase]);
+
+  useEffect(() => {
+    selectedPhaseRef.current = selectedPhase;
+  }, [selectedPhase]);
+
+  const applyMachineFrame = useCallback((frame: CutawayFrameState) => {
+    currentFrameRef.current = frame;
+    cutawayRef.current?.applyFrame(frame);
+  }, []);
+
+  const stopSceneMotion = useCallback(() => {
+    if (sceneRafRef.current !== null) {
+      window.cancelAnimationFrame(sceneRafRef.current);
+      sceneRafRef.current = null;
+    }
+  }, []);
 
   const applyPointerStyle = useCallback((progress: number) => {
     const p = clamp01(progress);
@@ -236,7 +303,7 @@ export function StickyHeroStage({
     (phase: number, allReadable: boolean) => {
       const clampedPhase = Math.min(2, Math.max(0, phase));
       const frame = DISCRETE_FRAMES[clampedPhase] ?? DISCRETE_FRAMES[1];
-      cutawayRef.current?.applyFrame(frame);
+      applyMachineFrame(frame);
 
       if (heroCopyRef.current) {
         heroCopyRef.current.style.transform = "none";
@@ -266,8 +333,121 @@ export function StickyHeroStage({
 
       applyPointerStyle(clampedPhase === 2 ? 1 : 0);
     },
-    [applyPointerStyle, stats.length]
+    [applyMachineFrame, applyPointerStyle, stats.length]
   );
+
+  const playPointTwoFlow = useCallback(() => {
+    stopSceneMotion();
+    const startedAt = performance.now();
+
+    const tick = (now: number) => {
+      if (selectedPhaseRef.current !== 1) {
+        sceneRafRef.current = null;
+        return;
+      }
+      const elapsed = now - startedAt;
+      if (elapsed < OPEN_SEQUENCE_MS) {
+        applyMachineFrame(openSequenceFrame(elapsed / OPEN_SEQUENCE_MS));
+        sceneRafRef.current = window.requestAnimationFrame(tick);
+        return;
+      }
+      applyMachineFrame(openIdleFrame(elapsed - OPEN_SEQUENCE_MS));
+      sceneRafRef.current = window.requestAnimationFrame(tick);
+    };
+
+    sceneRafRef.current = window.requestAnimationFrame(tick);
+  }, [applyMachineFrame, stopSceneMotion]);
+
+  const settleToPhase = useCallback(
+    (phase: number, fromFrame: CutawayFrameState) => {
+      stopSceneMotion();
+      const target = DISCRETE_FRAMES[phase] ?? DISCRETE_FRAMES[0];
+      if (reducedMotion) {
+        applyMachineFrame(target);
+        return;
+      }
+      const from = fromFrame;
+      const startedAt = performance.now();
+      const tick = (now: number) => {
+        if (selectedPhaseRef.current !== phase) {
+          sceneRafRef.current = null;
+          return;
+        }
+        const t = clamp01((now - startedAt) / POINT_SETTLE_MS);
+        applyMachineFrame(mixFrame(from, target, t));
+        if (t < 1) {
+          sceneRafRef.current = window.requestAnimationFrame(tick);
+          return;
+        }
+        sceneRafRef.current = null;
+      };
+      sceneRafRef.current = window.requestAnimationFrame(tick);
+    },
+    [applyMachineFrame, reducedMotion, stopSceneMotion]
+  );
+
+  const activatePoint = useCallback(
+    (index: number, mode: "hover" | "lock") => {
+      const phase = Math.min(2, Math.max(0, index));
+      if (selectedPhaseRef.current === phase && selectionModeRef.current === mode && sceneRafRef.current !== null) {
+        return;
+      }
+      if (selectedPhaseRef.current === phase && phase === 1 && sceneRafRef.current !== null) {
+        selectionModeRef.current = mode;
+        return;
+      }
+
+      selectionModeRef.current = mode;
+      selectedPhaseRef.current = phase;
+      setSelectedPhase(phase);
+      setActivePhase(phase);
+      lastPhaseRef.current = phase;
+      manualPhaseRef.current = phase;
+      setManualPhase(phase);
+
+      const fromFrame = currentFrameRef.current;
+      applyDiscreteState(phase, reducedMotion);
+      if (phase === 1 && !reducedMotion) {
+        applyMachineFrame(openSequenceFrame(0));
+        playPointTwoFlow();
+      } else {
+        applyMachineFrame(fromFrame);
+        settleToPhase(phase, fromFrame);
+      }
+
+      if (phase === 2) {
+        applyPointerStyle(0);
+        window.requestAnimationFrame(() => {
+          measurePointer();
+          applyPointerStyle(1);
+        });
+      }
+    },
+    [
+      applyDiscreteState,
+      applyMachineFrame,
+      applyPointerStyle,
+      measurePointer,
+      playPointTwoFlow,
+      reducedMotion,
+      settleToPhase,
+    ]
+  );
+
+  const releasePointOverride = useCallback(() => {
+    if (selectionModeRef.current === null && selectedPhaseRef.current === null) return;
+    stopSceneMotion();
+    selectionModeRef.current = null;
+    selectedPhaseRef.current = null;
+    setSelectedPhase(null);
+    manualPhaseRef.current = null;
+    setManualPhase(null);
+    if (scheduleScrollRef.current) {
+      scheduleScrollRef.current();
+      return;
+    }
+    applyDiscreteState(reducedMotion ? 1 : 0, Boolean(reducedMotion));
+  }, [applyDiscreteState, reducedMotion, stopSceneMotion]);
 
   // Main viewport & scroll choreography loop
   useEffect(() => {
@@ -319,6 +499,10 @@ export function StickyHeroStage({
     const update = () => {
       rafId = null;
 
+      if (selectedPhaseRef.current !== null) {
+        return;
+      }
+
       // Mobile (<1024px): non-sticky vertical flow
       if (window.innerWidth < 1024) {
         if (heroCopyRef.current) {
@@ -354,7 +538,7 @@ export function StickyHeroStage({
         const beacon = easeOutCubic(rangeProgress(pMobile, 0.8, 0.96));
         const sealedRim = easeOutCubic(rangeProgress(pMobile, 0.8, 0.96));
 
-        cutawayRef.current?.applyFrame({
+        applyMachineFrame({
           openAmount,
           orbitDrift,
           snacksFocus: focus * 0.9,
@@ -417,7 +601,7 @@ export function StickyHeroStage({
       const paymentBeacon = easeOutCubic(rangeProgress(progress, 0.78, 0.92));
       const pointerProgress = easeOutCubic(rangeProgress(progress, 0.78, 0.92));
 
-      cutawayRef.current?.applyFrame({
+      applyMachineFrame({
         openAmount,
         orbitDrift,
         snacksFocus,
@@ -501,6 +685,13 @@ export function StickyHeroStage({
         rafId = window.requestAnimationFrame(update);
       }
     };
+    scheduleScrollRef.current = schedule;
+
+    const onUserScrollIntent = () => {
+      if (selectionModeRef.current !== "lock") return;
+      if (performance.now() < ignoreScrollUntilRef.current) return;
+      releasePointOverride();
+    };
 
     const onResize = () => {
       syncViewportFlag();
@@ -534,19 +725,29 @@ export function StickyHeroStage({
     }, 120);
 
     window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("wheel", onUserScrollIntent, { passive: true });
+    window.addEventListener("touchmove", onUserScrollIntent, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
 
     return () => {
       window.removeEventListener("scroll", schedule);
+      window.removeEventListener("wheel", onUserScrollIntent);
+      window.removeEventListener("touchmove", onUserScrollIntent);
       window.removeEventListener("resize", onResize);
+      scheduleScrollRef.current = null;
       ro?.disconnect();
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       if (pointerSettleTimer !== null) window.clearTimeout(pointerSettleTimer);
+      stopSceneMotion();
     };
-  }, [applyDiscreteState, applyPointerStyle, measurePointer, reducedMotion, stats.length]);
+  }, [applyDiscreteState, applyMachineFrame, applyPointerStyle, measurePointer, reducedMotion, releasePointOverride, stats.length, stopSceneMotion]);
 
   // Apply discrete state updates whenever user toggles via pill/card on mobile or reducedMotion
   useEffect(() => {
+    if (selectedPhase !== null) {
+      return;
+    }
+
     if (reducedMotion) {
       const targetPhase = manualPhase ?? 1;
       applyDiscreteState(targetPhase, true);
@@ -568,12 +769,12 @@ export function StickyHeroStage({
         return () => window.clearTimeout(timer);
       }
     }
-  }, [applyDiscreteState, applyPointerStyle, isMobileView, manualPhase, measurePointer, reducedMotion]);
+  }, [applyDiscreteState, applyPointerStyle, isMobileView, manualPhase, measurePointer, reducedMotion, selectedPhase]);
 
   const handleSelectPhase = (index: number) => {
+    activatePoint(index, "lock");
+
     if (reducedMotion || (typeof window !== "undefined" && window.innerWidth < 1024)) {
-      manualPhaseRef.current = index;
-      setManualPhase(index);
       return;
     }
 
@@ -588,12 +789,32 @@ export function StickyHeroStage({
     const scrollTravel = Math.max(1, section.offsetHeight - stickyHeight);
     const targetY = sectionTop - stickyOffset + beat.targetProgress * scrollTravel;
 
+    ignoreScrollUntilRef.current = performance.now() + 900;
     window.scrollTo({ top: targetY, behavior: "smooth" });
   };
 
+  const handlePointPointerEnter = (index: number, pointerType: string) => {
+    if (pointerType !== "mouse" && pointerType !== "pen") return;
+    activatePoint(index, "hover");
+  };
+
+  const handlePointGroupLeave = (event: PointerEvent<HTMLElement>) => {
+    if (selectionModeRef.current !== "hover") return;
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    releasePointOverride();
+  };
+
+  const handlePointBlur = (event: FocusEvent<HTMLElement>) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    if (selectionModeRef.current === "hover") return;
+    releasePointOverride();
+  };
+
   const headlineLines = headline.split("\n");
-  const effectivePhase = reducedMotion ? (manualPhase ?? 1) : (manualPhase ?? activePhase);
-  const interactiveMode = !reducedMotion && isMobileView && manualPhase !== null;
+  const effectivePhase = selectedPhase ?? (reducedMotion ? (manualPhase ?? 1) : (manualPhase ?? activePhase));
+  const interactiveMode = false;
 
   return (
     <section
@@ -670,6 +891,8 @@ export function StickyHeroStage({
                 <div
                   role="group"
                   aria-label="Vending machine view state"
+                  onPointerLeave={handlePointGroupLeave}
+                  onBlur={handlePointBlur}
                   className={`mt-5 w-full items-center justify-center gap-1.5 ${
                     reducedMotion ? "flex" : "flex lg:hidden"
                   }`}
@@ -681,6 +904,9 @@ export function StickyHeroStage({
                         key={beat.num}
                         type="button"
                         onClick={() => handleSelectPhase(idx)}
+                        onPointerEnter={(event) => handlePointPointerEnter(idx, event.pointerType)}
+                        onFocus={() => activatePoint(idx, "lock")}
+                        data-hero-point={beat.num}
                         aria-pressed={isActive}
                         className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-full border px-2.5 text-[12px] font-semibold tracking-[-0.01em] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2997ff] ${
                           isActive
@@ -699,7 +925,11 @@ export function StickyHeroStage({
               </div>
 
               {/* Right Sub-Column: 3 Stacked Clickable Message Cards + Hairline Scrub Rail */}
-              <div className="relative z-10 flex min-w-0 flex-col gap-3">
+              <div
+                className="relative z-10 flex min-w-0 flex-col gap-3"
+                onPointerLeave={handlePointGroupLeave}
+                onBlur={handlePointBlur}
+              >
                 {BEAT_CARDS.map((beat, idx) => {
                   const isActive = effectivePhase === idx;
                   const initialOpacity = idx === 0 ? 1 : 0.48;
@@ -712,7 +942,10 @@ export function StickyHeroStage({
                       }}
                       type="button"
                       onClick={() => handleSelectPhase(idx)}
+                      onPointerEnter={(event) => handlePointPointerEnter(idx, event.pointerType)}
+                      onFocus={() => activatePoint(idx, "lock")}
                       aria-pressed={isActive}
+                      data-hero-point={beat.num}
                       className={`group relative w-full cursor-pointer rounded-[14px] border px-4 py-3.5 text-left transition-[border-color,background-color,box-shadow] duration-300 will-change-[transform,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2997ff] ${
                         isActive
                           ? "border-[#2997ff]/80 bg-[#1d1d1f]/95 shadow-[0_0_24px_rgba(41,151,255,0.12)]"
