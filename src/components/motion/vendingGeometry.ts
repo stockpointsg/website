@@ -1,44 +1,53 @@
-export interface NormalizedRect {
-  /** Percentage from left edge of machine image (0..100) */
+export interface NormalizedPoint {
+  /** Percentage from left edge of image (0..100) */
   x: number;
-  /** Percentage from top edge of machine image (0..100) */
+  /** Percentage from top edge of image (0..100) */
   y: number;
-  /** Percentage of total width (0..100) */
-  width: number;
-  /** Percentage of total height (0..100) */
-  height: number;
 }
 
-export interface NormalizedPoint {
-  x: number;
-  y: number;
-}
+export type NormalizedQuad = readonly [
+  NormalizedPoint, // TL
+  NormalizedPoint, // TR
+  NormalizedPoint, // BR
+  NormalizedPoint, // BL
+];
 
 export const VENDING_ASSETS = {
-  closed: "/vending/machine-closed.webp",
-  chassis: "/vending/machine-chassis.webp",
-  snacks: "/vending/machine-trays-snacks.webp",
-  drinks: "/vending/machine-trays-drinks.webp",
-  frontBezel: "/vending/machine-front-bezel.webp",
+  closed: "/vending/machine-34-closed.webp",
+  body: "/vending/machine-34-body.webp",
+  door: "/vending/machine-34-door.webp",
 } as const;
 
 export const VENDING_GEOMETRY: {
-  /** Natural pixel dimensions of the master closed cabinet crop */
+  /** Natural pixel dimensions of the 3/4 studio master renders */
   width: number;
   height: number;
-  /** Inner glass display window opening */
-  windowRect: NormalizedRect;
-  /** Upper 3 healthy snack trays crop */
-  snacksRect: NormalizedRect;
-  /** Lower 3 chilled 4°C bottled drink trays crop */
-  drinksRect: NormalizedRect;
-  /** Exact center of the PayNow / NFC cashless payment reader on the right bezel */
+  /** Exact 4 outer corners of the closed front door face (TL, TR, BR, BL) */
+  doorQuad: NormalizedQuad;
+  /** Exact 4 inner corners of the glass display opening (TL, TR, BR, BL) */
+  glassQuad: NormalizedQuad;
+  /** Forward-left parallel explosion offset (% of image width/height) matching photo-1.jpg */
+  explodeOffset: NormalizedPoint;
+  /** Subtle perspective scale boost as the floating door glides toward the viewer */
+  explodeScale: number;
+  /** Exact center of the PayNow / NFC contactless payment reader on the closed door */
   paymentReaderAnchor: NormalizedPoint;
 } = {
-  width: 684,
-  height: 1140,
-  windowRect: { x: 10.82, y: 6.93, width: 60.09, height: 69.82 },
-  snacksRect: { x: 10.82, y: 6.93, width: 60.09, height: 33.07 },
-  drinksRect: { x: 10.82, y: 40.0, width: 60.09, height: 36.75 },
-  paymentReaderAnchor: { x: 86.55, y: 50.88 },
+  width: 720,
+  height: 960,
+  doorQuad: [
+    { x: 23.06, y: 21.56 },
+    { x: 64.17, y: 18.85 },
+    { x: 64.17, y: 79.27 },
+    { x: 23.06, y: 76.67 },
+  ],
+  glassQuad: [
+    { x: 25.83, y: 24.17 },
+    { x: 54.31, y: 22.71 },
+    { x: 54.31, y: 63.54 },
+    { x: 25.83, y: 62.29 },
+  ],
+  explodeOffset: { x: -14.17, y: 1.46 },
+  explodeScale: 1.035,
+  paymentReaderAnchor: { x: 58.89, y: 52.29 },
 };
