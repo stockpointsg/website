@@ -179,7 +179,7 @@ export function SiteWalkBooking({
 
       setStatus("success");
       setMessage(
-        `Request sent for ${slotLabel}. We’ll confirm by email and add the walk checklist to your nurture track.`,
+        `Request sent for ${slotLabel}. We’ll confirm the time by email.`,
       );
       form.reset();
     } catch {
@@ -240,14 +240,14 @@ export function SiteWalkBooking({
                 aria-hidden="true"
                 className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0071e3]"
               />
-              <span>Bring: power point, clearance, preferred spot photo</span>
+              <span>Handy to have: the spot you have in mind and where the nearest power point is</span>
             </li>
             <li className="flex items-start gap-2.5">
               <span
                 aria-hidden="true"
                 className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0071e3]"
               />
-              <span>No-show → Day 3 nurture template on our side</span>
+              <span>Can’t make it? Just reply or WhatsApp us to move the slot</span>
             </li>
           </ul>
         </div>

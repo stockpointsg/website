@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!segment) return {};
 
   return {
-    title: `${segment.title} vending Singapore`,
+    title: segment.metaTitle,
     description: segment.blurb,
     alternates: { canonical: `/for/${segment.slug}` },
     openGraph: {
@@ -133,7 +133,7 @@ export default async function SegmentLandingPage({ params }: Props) {
               {segment.title}
             </p>
             <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
-              Why hosts in this segment choose StockPoint
+              Why it fits sites like yours
             </h2>
           </div>
 
@@ -184,8 +184,9 @@ export default async function SegmentLandingPage({ params }: Props) {
               Book a 20-minute site walk
             </h2>
             <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
-              We’ll confirm power, clearance, and foot traffic for{" "}
-              {segment.title.toLowerCase()} placements.
+              We’ll check the power point, the space around the spot and
+              where people actually walk, so the machine ends up somewhere
+              it gets used.
             </p>
             <div className="mt-7">
               <a
@@ -222,8 +223,8 @@ export default async function SegmentLandingPage({ params }: Props) {
                 Request a free trial
               </h2>
               <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
-                Prefills your segment so our CRM and nurture sequence start on
-                the right track.
+                Tell us a little about your site and we’ll reply with next steps
+                and a time for a quick site check.
               </p>
               <p className="mt-4 text-[14px] font-normal leading-[1.43] tracking-[-0.015em] text-[#7a7a7a]">
                 Prefer direct chat?{" "}
@@ -255,7 +256,7 @@ export default async function SegmentLandingPage({ params }: Props) {
           {/* 6-pill segment switcher strip */}
           <div className="mt-16 border-t border-[#e0e0e0] pt-10">
             <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#1d1d1f]">
-              Explore other host segments
+              Other kinds of sites we work with
             </p>
             <nav
               aria-label="Host segments"
