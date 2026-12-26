@@ -15,17 +15,20 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — Free vending machine placement Singapore`,
+    default: `${site.name} — Snack & drink vending machines, Singapore`,
     template: `%s · ${site.name}`,
   },
   description: site.description,
   applicationName: site.name,
   keywords: [
-    "vending machine Singapore",
-    "free vending machine placement",
-    "office vending Singapore",
-    "school vending machine",
-    "cashless vending Singapore",
+    "snack and drink vending machine Singapore",
+    "combo vending machine Singapore",
+    "vending machine free trial Singapore",
+    "office pantry vending machine",
+    "gym vending machine Singapore",
+    "school vending machine nut-free",
+    "dormitory vending machine Singapore",
+    "fully managed vending Singapore",
     "StockPoint",
     "Stockpoint Pte Ltd",
   ],
@@ -35,12 +38,12 @@ export const metadata: Metadata = {
     locale: "en_SG",
     url: site.url,
     siteName: site.name,
-    title: `${site.name} — Free vending placement · Singapore`,
+    title: `${site.name} — Snack & drink vending, free trial · Singapore`,
     description: site.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${site.name} — Free vending placement · Singapore`,
+    title: `${site.name} — Snack & drink vending, free trial · Singapore`,
     description: site.description,
   },
   robots: {
@@ -92,9 +95,9 @@ const jsonLd = {
       ],
       makesOffer: {
         "@type": "Offer",
-        name: "Free trial vending machine placement",
+        name: "Free trial of a snack and drink vending machine",
         description:
-          "Free-trial cashless combo vending for Singapore host sites — install, stock, restock, and maintenance included.",
+          "A free trial of a cashless snack and chilled-drink combo vending machine in Singapore, with installation, stocking, restocking and maintenance included.",
         price: "0",
         priceCurrency: "SGD",
         availability: "https://schema.org/InStock",

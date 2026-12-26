@@ -25,20 +25,20 @@ export interface StickyHeroStageProps {
 const BEAT_CARDS = [
   {
     num: "01",
-    title: "Zero setup cost",
-    body: "Delivered, installed, and trialled free — only a standard 13A socket needed.",
+    title: "Free to try, no setup",
+    body: "We deliver, install and stock it at no cost. You just need a normal 13A power point.",
     targetProgress: 0,
   },
   {
     num: "02",
-    title: "6-tray chilled + snack",
-    body: "3 trays of healthy snacks above 3 trays of 4°C chilled bottled drinks & cans.",
+    title: "Snacks over cold drinks",
+    body: "Three trays of healthier snacks above three trays of bottles and cans, kept at 4°C.",
     targetProgress: 0.5,
   },
   {
     num: "03",
-    title: "100% cashless & managed",
-    body: "PayNow, cards & mobile wallets — restocked and maintained by our SG team.",
+    title: "Cashless and fully managed",
+    body: "PayNow, cards and mobile wallets. Our Singapore team restocks and services it.",
     targetProgress: 0.97,
   },
 ] as const;

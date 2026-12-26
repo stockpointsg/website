@@ -200,7 +200,7 @@ export function SiteFitQuiz() {
 
       setStatus("success");
       setMessage(
-        "Thanks — Day 0 nurture started. Download the overview & menu, and we’ll follow up from our inbox with the rest of the sequence.",
+        "Thanks, we’ve got your answers. Grab the overview and menu below, and we’ll be in touch by email soon.",
       );
       form.reset();
     } catch {
@@ -410,7 +410,7 @@ export function SiteFitQuiz() {
             </span>
             <div>
               <p className="text-[21px] font-semibold leading-[1.19] tracking-[-0.01em] text-[#1d1d1f]">
-                Day 0 nurture started
+                Thanks, we’ll be in touch
               </p>
               <p className="mt-2 text-[17px] font-normal leading-[1.47] tracking-[-0.015em] text-[#333333]">
                 {message}
@@ -483,8 +483,8 @@ export function SiteFitQuiz() {
           </div>
 
           <p className="text-[17px] font-normal leading-[1.47] tracking-[-0.015em] text-[#6e6e73]">
-            Leave your details — we’ll email you and add this lead to our CRM
-            pipeline with a 14-day nurture checklist.
+            Leave your details and we’ll email you about your site, along with
+            the overview and sample menu.
           </p>
 
           <div className="grid gap-4 sm:grid-cols-2">

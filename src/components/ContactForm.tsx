@@ -196,7 +196,7 @@ export function ContactForm({
 
       setStatus("success");
       setStatusMessage(
-        `Thanks, ${values.name} — we’ve received your request and will reply from ${site.email} shortly. Day 0 nurture: grab the overview & menu below while you wait.`,
+        `Thanks, ${values.name} — we’ve received your request and will reply from ${site.email} shortly. In the meantime, the overview and menu are below.`,
       );
       form.reset();
       setSelectedSiteType(defaultSiteType);
