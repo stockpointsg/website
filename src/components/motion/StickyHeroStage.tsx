@@ -71,22 +71,24 @@ interface ChoreographySample {
 /**
  * Hero choreography:
  * - 0.00 -> 0.04: closed 3/4 hero beat (ONLY Card 01 visible)
- * - 0.04 -> 0.14: machine turns to a straight frontal view
- * - 0.14 -> 0.40: camera zooms into the frontal snack and drink trays (Card 02 reveals 0.16 -> 0.30)
- * - 0.62 -> 0.76: camera pulls back to the full frontal machine
- * - 0.76 -> 0.82: machine returns to the closed 3/4 view (Card 03 reveals 0.70 -> 0.84)
+ * - 0.04 -> 0.40: glass door opens on the angled machine (Card 02 reveals 0.16 -> 0.30)
+ * - 0.36 -> 0.66: subtle sine hoverDrift keeping Beat 02 feeling alive
+ * - 0.62 -> 0.86: door closes back to the angled closed machine (Card 03 reveals 0.70 -> 0.84)
  * - 0.82 -> 0.96: #2997ff sealed glass polygon, PayNow/NFC beacon & hairline elbow pointer
  */
 function computeChoreography(progress: number): ChoreographySample {
   const p = clamp01(progress);
 
-  const turnFrontal = easeInOutCubic(rangeProgress(p, 0.04, 0.14));
-  const turnBack = easeInOutCubic(rangeProgress(p, 0.76, 0.82));
-  const frontalAmount = turnFrontal * (1 - turnBack);
+  const openUp = easeInOutCubic(rangeProgress(p, 0.04, 0.4));
+  const closeDown = easeInOutCubic(rangeProgress(p, 0.62, 0.86));
+  const openAmount = openUp * (1 - closeDown);
 
-  const zoomIn = easeInOutCubic(rangeProgress(p, 0.14, 0.4));
-  const zoomOut = easeInOutCubic(rangeProgress(p, 0.62, 0.76));
-  const zoomAmount = zoomIn * (1 - zoomOut);
+  const hoverDrift =
+    p <= 0.36
+      ? -1
+      : p >= 0.66
+        ? 1
+        : Math.sin((rangeProgress(p, 0.36, 0.66) - 0.5) * Math.PI);
 
   const sealedRim = easeOutCubic(rangeProgress(p, 0.82, 0.93));
   const paymentBeacon = easeOutCubic(rangeProgress(p, 0.84, 0.95));
@@ -94,20 +96,18 @@ function computeChoreography(progress: number): ChoreographySample {
 
   return {
     frame: {
-      openAmount: 0,
-      hoverDrift: 0,
-      interiorGlow: zoomAmount,
+      openAmount,
+      hoverDrift,
+      interiorGlow: openAmount,
       paymentBeacon,
       sealedRim,
-      zoomAmount,
-      frontalAmount,
     },
     pointerProgress,
   };
 }
 
 /**
- * Pure-black `#000000` Apple keynote hero stage with a pinned 2-layer 3/4 studio cutaway:
+ * Pure-black `#000000` Apple keynote hero stage with a pinned 60-frame canvas scrubber:
  * - Desktop (`>=1024px`, motion enabled): left copy, right machine + cards, and bottom 4-stat bar stay pinned across `280vh`.
  * - Mobile (`<1024px`, motion enabled): editorial intro scrolls naturally above a dedicated `260vh` sticky track that pins the machine + appearing message cards cleanly inside `calc(100svh - 52px)`.
  * - Messages 01 -> 02 -> 03 genuinely appear one by one from `opacity: 0` as the user scrolls.
@@ -270,10 +270,7 @@ export function StickyHeroStage({
 
       cutawayRef.current?.applyFrame(frame);
 
-      const isClosedNow =
-        frame.zoomAmount < 0.01 &&
-        frame.openAmount < 0.01 &&
-        frame.frontalAmount < 0.01;
+      const isClosedNow = frame.openAmount < 0.01;
       isClosedRef.current = isClosedNow;
 
       if (isClosedNow && pointerNeedsMeasureRef.current) {
@@ -309,7 +306,7 @@ export function StickyHeroStage({
         return;
       }
 
-      // Unified one-by-one message reveal (01 immediately visible -> 02 fades in on the tray zoom -> 03 fades in on the pull-back)
+      // Unified one-by-one message reveal (01 immediately visible -> 02 fades in on open -> 03 fades in on close)
       const c0Open = rangeProgress(p, 0.16, 0.28);
       const c0Opacity = 1 - 0.24 * c0Open;
 

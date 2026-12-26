@@ -16,7 +16,15 @@ export const VENDING_ASSETS = {
   closed: "/vending/machine-34-closed.webp",
   body: "/vending/machine-34-body.webp",
   door: "/vending/machine-34-door.webp",
-  frontal: "/vending/machine-closed.webp",
+} as const;
+
+export const VENDING_FRAMES = {
+  count: 60,
+  dir: "/vending/frames",
+  getFrameSrc(index: number): string {
+    const clamped = Math.min(59, Math.max(0, Math.round(index)));
+    return `/vending/frames/frame-${String(clamped).padStart(2, "0")}.webp`;
+  },
 } as const;
 
 export const VENDING_GEOMETRY: {
@@ -33,20 +41,6 @@ export const VENDING_GEOMETRY: {
   explodeScale: number;
   /** Exact center of the PayNow / NFC contactless payment reader on the closed door */
   paymentReaderAnchor: NormalizedPoint;
-  /** Center of the snack and drink trays, used as the point-2 zoom focus */
-  itemZoomOrigin: NormalizedPoint;
-  /** Scale that brings the tray window up to fill the machine frame */
-  itemZoomScale: number;
-  /** Natural pixel dimensions of the straight frontal machine photograph */
-  frontalWidth: number;
-  frontalHeight: number;
-  /**
-   * Glass-window center of the frontal photograph after it is contained
-   * in the 3:4 hero frame, used as the point-2 zoom focus.
-   */
-  frontalZoomOrigin: NormalizedPoint;
-  /** Scale that brings the frontal tray window up to fill the machine frame */
-  frontalZoomScale: number;
 } = {
   width: 720,
   height: 960,
@@ -64,11 +58,5 @@ export const VENDING_GEOMETRY: {
   ],
   explodeOffset: { x: -14.17, y: 1.46 },
   explodeScale: 1.035,
-  paymentReaderAnchor: { x: 58.89, y: 52.29 },
-  itemZoomOrigin: { x: 40.1, y: 44.0 },
-  itemZoomScale: 2.15,
-  frontalWidth: 684,
-  frontalHeight: 1140,
-  frontalZoomOrigin: { x: 42.4, y: 43.2 },
-  frontalZoomScale: 2.1,
+  paymentReaderAnchor: { x: 57.66, y: 56.26 },
 };
