@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import {
   getSiteTypeLabel,
@@ -52,12 +53,14 @@ type ContactFormProps = {
   defaultSiteType?: string;
   defaultSegment?: string;
   defaultMessage?: string;
+  submitLabel?: string;
 };
 
 export function ContactForm({
   defaultSiteType = "",
   defaultSegment = "",
   defaultMessage = "",
+  submitLabel = "Request a free trial",
 }: ContactFormProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [statusMessage, setStatusMessage] = useState("");
@@ -404,7 +407,7 @@ export function ContactForm({
             className={PRIMARY_BTN_CLASS}
             disabled={status === "submitting"}
           >
-            {status === "submitting" ? "Sending…" : "Request a free trial"}
+            {status === "submitting" ? "Sending…" : submitLabel}
           </button>
           <a
             href={whatsappHref()}
@@ -461,22 +464,13 @@ export function ContactForm({
             )}
 
             {status === "success" ? (
-              <div className="mt-4 flex flex-wrap gap-3">
-                <a
-                  href={site.docs.overview.href}
-                  className={PRIMARY_BTN_CLASS}
-                  download={site.docs.overview.filename}
-                >
-                  Overview PDF
-                </a>
-                <a
-                  href={site.docs.menu.href}
-                  className={SECONDARY_PILL_CLASS}
-                  download={site.docs.menu.filename}
-                >
-                  Menu PDF
-                </a>
-              </div>
+              <p className="mt-4 text-[14px] font-normal leading-[1.43] tracking-[-0.015em] text-[#333333]">
+                The overview and sample menu are on the{" "}
+                <Link href="/#assets" className="apple-link">
+                  homepage downloads
+                </Link>
+                .
+              </p>
             ) : null}
 
             {fallbackWhatsApp ? (
@@ -484,7 +478,7 @@ export function ContactForm({
                 href={fallbackWhatsApp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[17px] font-normal leading-[1.47] tracking-[-0.015em] text-[#0066cc] underline-offset-4 hover:underline"
+                className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-[17px] font-normal leading-[1.47] tracking-[-0.015em] text-[#0066cc] underline underline-offset-4"
               >
                 <span>Send your filled details via WhatsApp</span>
                 <span aria-hidden="true">→</span>

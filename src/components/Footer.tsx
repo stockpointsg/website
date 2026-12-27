@@ -53,6 +53,14 @@ export function Footer() {
             </h2>
             <ul className="mt-3 text-[14px] font-normal leading-[2.1] tracking-[-0.14px] text-[#333333]">
               <li>
+                <Link
+                  href="/brands"
+                  className="transition-colors hover:text-[#1d1d1f] hover:underline underline-offset-[3px]"
+                >
+                  For local brands
+                </Link>
+              </li>
+              <li>
                 <a
                   href={site.docs.overview.href}
                   download={site.docs.overview.filename}
@@ -100,7 +108,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-[#e0e0e0] pt-5 text-[12px] font-normal leading-[1.5] tracking-[-0.12px] text-[#7a7a7a]">
+        <div className="mt-12 border-t border-[#e0e0e0] pt-5 text-[12px] font-normal leading-[1.5] tracking-[-0.12px] text-[#6e6e73]">
           <p>
             Questions about placement, power or the mix?{" "}
             <a
@@ -119,7 +127,7 @@ export function Footer() {
           </p>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2 border-t border-[#e0e0e0] pt-4 text-[12px] font-normal leading-[1.4] tracking-[-0.12px] text-[#7a7a7a] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-4 flex flex-col gap-2 border-t border-[#e0e0e0] pt-4 text-[12px] font-normal leading-[1.4] tracking-[-0.12px] text-[#6e6e73] sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {site.legalName} · Singapore
           </p>

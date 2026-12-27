@@ -15,8 +15,8 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — Snack and drink vending in Singapore`,
-    template: `%s · ${site.name}`,
+    default: "Free Vending Machine Trial in Singapore | StockPoint",
+    template: `%s | ${site.name}`,
   },
   description: site.description,
   applicationName: site.name,
@@ -33,12 +33,12 @@ export const metadata: Metadata = {
     locale: "en_SG",
     url: site.url,
     siteName: site.name,
-    title: `${site.name} — A vending machine for your site, with zero setup cost`,
+    title: "Free Vending Machine Trial in Singapore | StockPoint",
     description: site.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${site.name} — A vending machine for your site, with zero setup cost`,
+    title: "Free Vending Machine Trial in Singapore | StockPoint",
     description: site.description,
   },
   robots: {
@@ -49,8 +49,8 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: "/brand/stockpoint-mascot.jpg",
-    apple: "/brand/stockpoint-mascot.jpg",
+    icon: site.machineImage,
+    apple: site.machineImage,
   },
 };
 
@@ -65,8 +65,8 @@ const jsonLd = {
       url: site.url,
       email: site.email,
       telephone: `+${site.whatsapp}`,
-      image: `${site.url}/brand/stockpoint-mascot.jpg`,
-      logo: `${site.url}/brand/stockpoint-mascot.jpg`,
+      image: `${site.url}${site.machineImage}`,
+      logo: `${site.url}${site.machineImage}`,
       description: site.description,
       address: {
         "@type": "PostalAddress",

@@ -7,7 +7,8 @@ export const site = {
   legalName: "Stockpoint Pte. Ltd.",
   tagline: "Snack & drink vending · Singapore",
   description:
-    "A snack and chilled-drink machine for qualifying sites in Singapore, curated with each site and able to carry everyday essentials where they help. Zero setup cost, cashless checkout, restocked and maintained by a local team. The free trial covers utilities.",
+    "Free trial of a snack and chilled-drink vending machine for qualifying sites in Singapore. Cashless checkout, restocked by a local team.",
+  machineImage: "/vending/frames/frame-00.webp",
   url: rawSiteUrl,
   email: "stockpointsg@gmail.com",
   whatsapp: "6597961116",
@@ -45,7 +46,7 @@ export const nav = [
 
 export const highlights = [
   { value: "$0", label: "Setup for qualifying sites" },
-  { value: "Shelves", label: "Snacks and chilled drinks" },
+  { value: "4°C", label: "Chilled drinks" },
   { value: "13A", label: "Always-on power point" },
   { value: "100%", label: "Cashless: cards, PayNow, wallets" },
 ] as const;
@@ -122,7 +123,7 @@ export const menuCategories = {
   snacks: [
     {
       name: "Less-sugar picks",
-      detail: "Baked chips, nuts and seeds, or nut-free swaps if your site asks for them.",
+      detail: "Baked chips, nuts and seeds, or other lighter picks.",
     },
     {
       name: "Local favourites",
@@ -166,15 +167,16 @@ export const beyondRange = [
     title: "Venue-specific consumables",
     copy: "Items matched to the venue. Climbing chalk, athletic tape, grip socks, shuttlecocks, pickleball or padel balls and sweat towels for gyms and sports halls. Work gloves, earplugs and electrolytes for industrial sites. Stationery and mints for offices and schools.",
   },
-  {
-    title: "E-commerce and local brand distribution",
-    copy: "A physical shelf for Singapore DTC, Shopee and TikTok Shop brands, such as skincare minis, sheet masks, supplement sachets, specialty coffee, phone accessories and lifestyle collectibles, reaching real footfall without a traditional shop.",
-    cta: {
-      label: "Enquire about stocking your products",
-      href: "#contact",
-    },
-  },
 ] as const;
+
+export const brandOffer = {
+  title: "E-commerce and local brand distribution",
+  copy: "A physical shelf for Singapore DTC, Shopee and TikTok Shop brands, such as skincare minis, sheet masks, supplement sachets, specialty coffee, phone accessories and lifestyle collectibles, reaching real footfall without a traditional shop.",
+  cta: {
+    label: "Enquire about stocking your products",
+    href: "#brand-contact",
+  },
+} as const;
 
 export const faqs = [
   {
@@ -241,7 +243,7 @@ export const steps = [
 export const benefits = [
   {
     title: "Free trial, zero setup cost",
-    copy: "For qualifying sites, we install and run the machine so you can judge it on real use. The free trial covers utilities.",
+    copy: "For qualifying sites, we install and run the machine so you can judge it on real use.",
   },
   {
     title: "Fully managed vending",
@@ -253,7 +255,7 @@ export const benefits = [
   },
   {
     title: "A range that fits your site",
-    copy: "We agree the mix with you, starting with snacks and chilled drinks, then add daily necessities or venue-specific items if that is what people need. If you need a nut-free mix, we can talk that through.",
+    copy: "We agree the mix with you, starting with snacks and chilled drinks, then add daily necessities or venue-specific items if that is what people need.",
   },
   {
     title: "There when the pantry isn’t",

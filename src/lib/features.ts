@@ -151,6 +151,7 @@ export type SegmentLanding = {
   navLabel: string;
   title: string;
   metaTitle: string;
+  metaDescription: string;
   headline: string;
   blurb: string;
   proof: string;
@@ -164,8 +165,10 @@ export const segmentLandings: SegmentLanding[] = [
     slug: "sports",
     navLabel: "Sports & gyms",
     title: "Sports, leisure & gyms",
-    metaTitle: "Gym and sports vending in Singapore",
-    headline: "Chilled drinks and snacks, right off the court.",
+    metaTitle: "Sports Vending Machines Singapore",
+    metaDescription:
+      "Sports and gym vending machines in Singapore with snacks and chilled drinks, plus kit if members need it. Free trial for qualifying sites.",
+    headline: "A vending machine, right off the court.",
     blurb:
       "A machine for studios, courts, climbing walls and sports halls in Singapore. Snacks and chilled drinks come first, and we can add chalk, tape or other kit if members need it. We install, restock and maintain it. For qualifying sites.",
     proof: "Typical spots: reception, the corridor to the courts, spectator areas",
@@ -181,8 +184,10 @@ export const segmentLandings: SegmentLanding[] = [
     slug: "hotels-coliving",
     navLabel: "Hotels & co-living",
     title: "Hotels, condominiums & co-living",
-    metaTitle: "Vending for hotels, condos and co-living in Singapore",
-    headline: "A late-night snack, without a late-night shop.",
+    metaTitle: "Hotel Vending Machines Singapore",
+    metaDescription:
+      "Hotel, condo and co-living vending machines in Singapore with snacks, chilled drinks and forgotten essentials. Free trial for qualifying sites.",
+    headline: "A late-night vending machine, without a late-night shop.",
     blurb:
       "Cashless snacks and chilled drinks for condominiums, hotels, serviced residences and co-living in Singapore. Residents can buy at any hour, including a forgotten toiletry or wet wipe, and your team does not have to run the machine.",
     proof: "Typical spots: lift lobbies, clubhouses, mail rooms, side lobbies",
@@ -198,14 +203,16 @@ export const segmentLandings: SegmentLanding[] = [
     slug: "schools",
     navLabel: "Schools",
     title: "Schools & campuses",
-    metaTitle: "School vending in Singapore",
-    headline: "Hungry after CCA? Sorted.",
+    metaTitle: "School Vending Machines Singapore",
+    metaDescription:
+      "School vending machines in Singapore with snacks and chilled drinks after lessons and CCA. Free trial for qualifying school sites.",
+    headline: "A vending machine for after CCA.",
     blurb:
       "Snacks and chilled drinks where students already gather after lessons and CCA. Stationery or mints can sit alongside if the school asks. We install, restock and maintain the machine. For qualifying school sites in Singapore.",
     proof: "Typical spots: covered walkways, CCA blocks, boarding houses",
     bullets: [
       "Students can pick up a snack or chilled drink after CCA, without keeping the canteen open.",
-      "If your school needs a nut-free or less-sugar mix, we can talk that through with you.",
+      "If your school needs a less-sugar mix, we can talk that through with you.",
       "Your estates team can judge the fit on a free trial. For qualifying sites, setup is free.",
     ],
     siteTypeValue: "school",
@@ -215,8 +222,10 @@ export const segmentLandings: SegmentLanding[] = [
     slug: "dorms",
     navLabel: "Dorms",
     title: "Dorms & hostels",
-    metaTitle: "Dorm and hostel vending in Singapore",
-    headline: "Something to eat when residents get back late.",
+    metaTitle: "Dorm Vending Machines Singapore",
+    metaDescription:
+      "Dorm and hostel vending machines in Singapore with snacks and chilled drinks after the canteen closes. Free trial for qualifying sites.",
+    headline: "A vending machine for when residents get back late.",
     blurb:
       "Snacks and chilled drinks for hostels and dorms in Singapore, after the canteen closes. Everyday essentials such as toiletries or wet wipes can sit alongside if residents need them. Your operations team does not have to run the machine.",
     proof: "Typical spots: common rooms, lift lobbies, pantry corridors",
@@ -232,15 +241,17 @@ export const segmentLandings: SegmentLanding[] = [
     slug: "offices",
     navLabel: "Offices",
     title: "Offices & business parks",
-    metaTitle: "Office pantry vending in Singapore",
-    headline: "A stocked office pantry, minus the pantry run.",
+    metaTitle: "Office Vending Machines Singapore",
+    metaDescription:
+      "Office pantry vending machines in Singapore with snacks and chilled drinks for early starts and late meetings. Free trial for qualifying sites.",
+    headline: "An office pantry vending machine, minus the pantry run.",
     blurb:
       "A pantry machine for CBD offices and business parks in Singapore. Snacks and chilled drinks come first, and stationery or mints can sit with them. We stock it, clean it and repair it. Qualifying sites can try it free first.",
     proof: "Typical spots: pantries, lift lobbies, floors that work late",
     bullets: [
       "Staff can get a snack or chilled drink for early starts, late meetings and weekend work.",
       "Checkout is cashless with PayNow, cards and mobile wallets, so nobody needs coins.",
-      "Qualifying sites can try it free first and judge it on real use. The trial covers utilities.",
+      "Qualifying sites can try it free first and judge it on real use.",
     ],
     siteTypeValue: "office-business-park",
     cta: "Request a free trial",
@@ -249,7 +260,9 @@ export const segmentLandings: SegmentLanding[] = [
     slug: "industrial",
     navLabel: "Industrial",
     title: "Industrial & logistics",
-    metaTitle: "Warehouse and factory vending in Singapore",
+    metaTitle: "Industrial Vending Machines Singapore",
+    metaDescription:
+      "Warehouse and factory vending machines in Singapore with snacks, chilled drinks and shift essentials. Free trial for qualifying sites.",
     headline: "A break-room vending machine that keeps up with your shifts.",
     blurb:
       "Snacks and chilled drinks for warehouses, factories and logistics sites in Singapore. Work gloves, earplugs or electrolytes can sit beside them if the shift needs it. We restock and maintain the machine, so your team does not have to.",
@@ -257,7 +270,7 @@ export const segmentLandings: SegmentLanding[] = [
     bullets: [
       "Break areas stay stocked around shift changes, so people can grab a snack or chilled drink between jobs.",
       "Restocking and repairs stay with us. If something needs a repair, we aim to respond within 24–48 hours.",
-      "A free trial comes first for qualifying sites, with setup free and utilities covered.",
+      "A free trial comes first for qualifying sites, with setup free.",
     ],
     siteTypeValue: "industrial-logistics",
     cta: "Request a free trial",
