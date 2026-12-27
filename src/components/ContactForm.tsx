@@ -114,7 +114,7 @@ export function ContactForm({
       next.location = "Please share your area or building in Singapore.";
     }
     if (!values.message) {
-      next.message = "Tell us a little about your site or menu needs.";
+      next.message = "Tell us a little about your site, mix, or products.";
     }
     return next;
   }
@@ -286,7 +286,7 @@ export function ContactForm({
             name="organisation"
             autoComplete="organization"
             maxLength={160}
-            placeholder="e.g. a gym, school or office name"
+            placeholder="e.g. a gym, school, office or brand name"
             required
             className={inputClass(Boolean(errors.organisation))}
             aria-invalid={Boolean(errors.organisation)}
@@ -384,7 +384,7 @@ export function ContactForm({
             name="message"
             maxLength={3000}
             required
-            placeholder="Who uses the site, where the machine could go, menu needs…"
+            placeholder="Who uses the site, where the machine could go, mix needs, or products you would like stocked…"
             defaultValue={defaultMessage}
             className={`${inputClass(Boolean(errors.message))} min-h-[120px] resize-y py-3`}
             aria-invalid={Boolean(errors.message)}

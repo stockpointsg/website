@@ -7,7 +7,7 @@ export const site = {
   legalName: "Stockpoint Pte. Ltd.",
   tagline: "Snack & drink vending · Singapore",
   description:
-    "A snack and drink machine for qualifying sites in Singapore. Zero setup cost, cashless checkout, restocked and maintained by a local team. The free trial covers utilities.",
+    "A snack and chilled-drink machine for qualifying sites in Singapore, curated with each site and able to carry everyday essentials where they help. Zero setup cost, cashless checkout, restocked and maintained by a local team. The free trial covers utilities.",
   url: rawSiteUrl,
   email: "stockpointsg@gmail.com",
   whatsapp: "6597961116",
@@ -45,7 +45,7 @@ export const nav = [
 
 export const highlights = [
   { value: "$0", label: "Setup for qualifying sites" },
-  { value: "Shelves", label: "Snacks and cold drinks" },
+  { value: "Shelves", label: "Snacks and chilled drinks" },
   { value: "13A", label: "Always-on power point" },
   { value: "100%", label: "Cashless: cards, PayNow, wallets" },
 ] as const;
@@ -84,37 +84,37 @@ export const segments: ReadonlyArray<{
     slug: "sports",
     siteType: "sports-leisure-gym",
     title: "Sports, leisure & gyms",
-    copy: "Gyms, studios, courts and sports halls that want cold drinks and snacks where members already walk past.",
+    copy: "Gyms, studios, courts and sports halls that want snacks and chilled drinks where members already walk past, plus chalk, tape or other kit if the venue needs it.",
   },
   {
     slug: "hotels-coliving",
     siteType: "hotel-coliving",
     title: "Hotels, condominiums & co-living",
-    copy: "Condominiums, serviced residences and co-living spaces where residents want a snack or a cold drink without a staffed shop.",
+    copy: "Condominiums, serviced residences and co-living spaces where residents want a snack, a chilled drink, or a forgotten essential without a staffed shop.",
   },
   {
     slug: "schools",
     siteType: "school",
     title: "Schools & campuses",
-    copy: "Schools and campuses that want snacks and chilled drinks where students already gather, including after CCA.",
+    copy: "Schools and campuses that want snacks and chilled drinks where students already gather, including after CCA. Stationery or mints can sit alongside if the school asks.",
   },
   {
     slug: "dorms",
     siteType: "dorm-hostel",
     title: "Dorms & hostels",
-    copy: "Hostels and dorms where people get back late and the canteen is already shut.",
+    copy: "Hostels and dorms where people get back late, the canteen is already shut, and a travel toiletry or wet wipe can save a trip out.",
   },
   {
     slug: "offices",
     siteType: "office-business-park",
     title: "Offices & business parks",
-    copy: "Office pantries in the CBD and business parks, for early starts, late meetings and everything in between.",
+    copy: "Office pantries in the CBD and business parks, for early starts, late meetings and everything in between. Stationery or mints can sit with the snacks and drinks.",
   },
   {
     slug: "industrial",
     siteType: "industrial-logistics",
     title: "Industrial & logistics",
-    copy: "Warehouses, factories and logistics sites with break areas that run on shift patterns.",
+    copy: "Warehouses, factories and logistics sites with break areas that run on shift patterns, and where gloves, earplugs or electrolytes can sit beside the snacks and drinks.",
   },
 ];
 
@@ -157,6 +157,25 @@ export const menuCategories = {
   ],
 } as const;
 
+export const beyondRange = [
+  {
+    title: "Daily necessities and on-the-go essentials",
+    copy: "Practical items people forget at home, for condos, hostels, hotels and industrial sites. Travel toiletries, wet wipes, sanitary pads, mini laundry pods, plasters, lozenges, cooling sheets, USB cables and compact umbrellas.",
+  },
+  {
+    title: "Venue-specific consumables",
+    copy: "Items matched to the venue. Climbing chalk, athletic tape, grip socks, shuttlecocks, pickleball or padel balls and sweat towels for gyms and sports halls. Work gloves, earplugs and electrolytes for industrial sites. Stationery and mints for offices and schools.",
+  },
+  {
+    title: "E-commerce and local brand distribution",
+    copy: "A physical shelf for Singapore DTC, Shopee and TikTok Shop brands, such as skincare minis, sheet masks, supplement sachets, specialty coffee, phone accessories and lifestyle collectibles, reaching real footfall without a traditional shop.",
+    cta: {
+      label: "Enquire about stocking your products",
+      href: "#contact",
+    },
+  },
+] as const;
+
 export const faqs = [
   {
     q: "What does it cost us?",
@@ -168,7 +187,7 @@ export const faqs = [
   },
   {
     q: "How much space and power do we need?",
-    a: "Floor space for one snack and drink machine, a small indoor or sheltered spot out of rain and direct sun, and a standard always-on 13A power point nearby. We confirm the spot on a short site visit.",
+    a: "Floor space for one vending machine, a small indoor or sheltered spot out of rain and direct sun, and a standard always-on 13A power point nearby. We confirm the spot on a short site visit.",
   },
   {
     q: "How long is the free trial?",
@@ -180,7 +199,11 @@ export const faqs = [
   },
   {
     q: "What does the machine sell?",
-    a: "Packaged snacks and chilled drinks. We agree the starting mix with you, then adjust it from what sells.",
+    a: "Snacks and chilled drinks first. With each site we agree a starting mix, which can also include daily necessities or venue-specific items, then adjust it from what sells.",
+  },
+  {
+    q: "Can StockPoint stock items besides snacks and drinks?",
+    a: "Yes. Snacks and chilled drinks stay the core of the machine. If your residents, members, students or staff need them, we can also stock daily necessities, venue-specific items, or products from local brands.",
   },
   {
     q: "How often do you restock?",
@@ -192,14 +215,14 @@ export const faqs = [
   },
   {
     q: "Can we change the menu?",
-    a: "Yes. We set the menu for your site and change it as we learn what people buy. If you need a nut-free mix, we can talk that through with you.",
+    a: "Yes. We set the mix for your site, starting with snacks and chilled drinks, and change it as we learn what people buy. Daily necessities or venue-specific items can be added if they fit. If you need a nut-free mix, we can talk that through with you.",
   },
 ] as const;
 
 export const steps = [
   {
     title: "Chat",
-    copy: "Tell us about your site, who uses it, and anything the menu needs to avoid.",
+    copy: "Tell us about your site, who uses it, and anything the mix needs to avoid.",
   },
   {
     title: "Site visit",
@@ -207,11 +230,11 @@ export const steps = [
   },
   {
     title: "Install",
-    copy: "We deliver, install and fill the snack and drink shelves with a mix picked for your site.",
+    copy: "We deliver, install and fill the shelves with a mix picked for your site, starting with snacks and chilled drinks.",
   },
   {
     title: "We run it",
-    copy: "Restocking, payments, repairs and menu changes stay with our Singapore team.",
+    copy: "Restocking, payments, repairs and range changes stay with our Singapore team.",
   },
 ] as const;
 
@@ -229,12 +252,12 @@ export const benefits = [
     copy: "Cards, PayNow and mobile wallets, so nobody has to hunt for coins.",
   },
   {
-    title: "A menu that fits your site",
-    copy: "We agree the range with you, then adjust it from what sells. If you need a nut-free mix, we can talk that through.",
+    title: "A range that fits your site",
+    copy: "We agree the mix with you, starting with snacks and chilled drinks, then add daily necessities or venue-specific items if that is what people need. If you need a nut-free mix, we can talk that through.",
   },
   {
     title: "There when the pantry isn’t",
-    copy: "Snacks and cold drinks for early starts, late shifts and weekends, whenever your space is open.",
+    copy: "Snacks and chilled drinks for early starts, late shifts and weekends, whenever your space is open. Everyday essentials can sit alongside if the site needs them.",
   },
   {
     title: "A Singapore team you can WhatsApp",

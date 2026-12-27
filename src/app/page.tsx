@@ -12,6 +12,7 @@ import {
 } from "@/components/motion";
 import {
   benefits,
+  beyondRange,
   faqs,
   highlights,
   menuCategories,
@@ -47,7 +48,7 @@ export default function HomePage() {
       <StickyHeroStage
         eyebrow={site.tagline}
         headline="A vending machine for your site, with zero setup cost."
-        subheadline="Snacks and cold drinks, with cashless checkout. We install, restock and maintain the machine, and the free trial covers utilities. For qualifying sites in Singapore."
+        subheadline="Snacks and chilled drinks, with cashless checkout. We curate each machine with the site, and can add everyday essentials or specialty items where they help. We install, restock and maintain it, and the free trial covers utilities. For qualifying sites in Singapore."
         primaryCta={{ label: "Request a free trial", href: "#contact" }}
         secondaryCta={{
           label: "Book a site visit",
@@ -222,9 +223,11 @@ export default function HomePage() {
                 Sample menu preview
               </h2>
               <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
-                Each machine gets a mix of snacks and chilled drinks, adjusted
-                as we learn what sells. If your site needs a nut-free mix, we
-                can talk that through.
+                Each machine starts with snacks and chilled drinks. We curate
+                the mix with the site, and can add daily necessities or
+                venue-specific items if that is what residents, members,
+                students or staff actually need. If your site needs a nut-free
+                mix, we can talk that through.
               </p>
             </div>
             <div className="shrink-0">
@@ -282,7 +285,60 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 8. Shareable PDFs (#assets, #252527 dark tile) */}
+      {/* 8. Beyond snacks and drinks (#beyond, #f5f5f7) */}
+      <section
+        id="beyond"
+        className="apple-tile-parchment py-20 sm:py-24 lg:py-28"
+      >
+        <div className="apple-container-wide">
+          <div className="max-w-2xl">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+              Curated with each site
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
+              Beyond snacks and drinks
+            </h2>
+            <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
+              Snacks and chilled drinks stay at the centre of every machine.
+              For some sites, we can also stock everyday essentials, items
+              that match the venue, or products from local brands.
+            </p>
+          </div>
+
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {beyondRange.map((item, index) => (
+              <RevealOnScroll
+                key={item.title}
+                delayMs={index * 70}
+                className="h-full"
+              >
+                <article className="apple-card flex h-full flex-col p-6 sm:p-7">
+                  <p className="text-[12px] font-semibold tabular-nums tracking-[-0.01em] text-[#0066cc]">
+                    0{index + 1}
+                  </p>
+                  <h3 className="mt-3 text-[21px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#1d1d1f]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
+                    {item.copy}
+                  </p>
+                  {"cta" in item && item.cta ? (
+                    <a
+                      href={item.cta.href}
+                      className="apple-link mt-5 inline-flex min-h-[44px] items-center gap-1 text-[17px] font-normal leading-[1.24] tracking-[-0.022em]"
+                    >
+                      <span>{item.cta.label}</span>
+                      <span aria-hidden="true">›</span>
+                    </a>
+                  ) : null}
+                </article>
+              </RevealOnScroll>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 9. Shareable PDFs (#assets, #252527 dark tile) */}
       <section
         id="assets"
         className="apple-tile-dark-3 py-16 sm:py-20 lg:py-24"
@@ -339,9 +395,10 @@ export default function HomePage() {
                     Sample menu preview
                   </h3>
                   <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#cccccc]">
-                    The kind of snacks and chilled drinks we stock, including
-                    less-sugar picks. If your site needs a nut-free mix, we can
-                    talk that through.
+                    A sample of the snacks and chilled drinks we stock,
+                    including less-sugar picks. The live mix for each site can
+                    go further. If your site needs a nut-free mix, we can talk
+                    that through.
                   </p>
                 </div>
                 <div className="mt-6">
@@ -359,7 +416,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 9. FAQ (#faq, #ffffff) */}
+      {/* 10. FAQ (#faq, #ffffff) */}
       <section id="faq" className="apple-tile-light py-20 sm:py-24 lg:py-28">
         <div className="apple-container">
           <div>
@@ -395,7 +452,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 10. Contact (#contact, #f5f5f7 parchment tile) */}
+      {/* 11. Contact (#contact, #f5f5f7 parchment tile) */}
       <section
         id="contact"
         className="apple-tile-parchment py-20 sm:py-24 lg:py-28"
@@ -409,8 +466,10 @@ export default function HomePage() {
               Request a free trial
             </h2>
             <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
-              Tell us about your site and we’ll get in touch. You can also
-              message us on WhatsApp, or email{" "}
+              Tell us about your site and we’ll get in touch. F&amp;B suppliers
+              and local e-commerce or DTC brands looking for a physical
+              vending channel are welcome too. You can also message us on
+              WhatsApp, or email{" "}
               <a href={`mailto:${site.email}`} className="apple-link">
                 {site.email}
               </a>
@@ -452,7 +511,7 @@ export default function HomePage() {
       </section>
 
       <FloatingStickyBar
-        label="Snack & drink vending · free trial"
+        label="Snack and chilled-drink vending · free trial"
         primaryCta={{ label: "Request a free trial", href: "#contact" }}
         secondaryCta={{
           label: "Book a site visit",

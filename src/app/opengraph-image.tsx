@@ -106,7 +106,7 @@ export default function OpenGraphImage() {
             }}
           >
             <span>Free setup for qualifying sites</span>
-            <span>Snack and drink shelves</span>
+            <span>Snacks and chilled drinks first</span>
             <span>Cashless</span>
             <span>Run by a Singapore team</span>
           </div>

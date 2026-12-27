@@ -104,7 +104,7 @@ export default async function SegmentLandingPage({ params }: Props) {
                   <div className="apple-product-shadow overflow-hidden rounded-[11px] bg-[#000000]">
                     <Image
                       src="/brand/stockpoint-mascot.jpg"
-                      alt="StockPoint mascot, a friendly cashless snack and drink machine"
+                      alt="StockPoint mascot, a friendly cashless vending machine"
                       width={1024}
                       height={1024}
                       priority
@@ -114,7 +114,7 @@ export default async function SegmentLandingPage({ params }: Props) {
                   </div>
                   <figcaption className="mt-3.5 flex items-center justify-between gap-3 px-0.5 text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
                     <span className="font-semibold text-[#ffffff]">
-                      Snack and drink shelves
+                      Snacks and chilled drinks first
                     </span>
                     <span className="text-[#2997ff]">13A plug · Cashless</span>
                   </figcaption>
@@ -223,7 +223,7 @@ export default async function SegmentLandingPage({ params }: Props) {
                 Request a free trial
               </h2>
               <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
-                Tell us about your site and we’ll get in touch with the next steps.
+                Tell us about your site and we’ll get in touch with the next steps. F&amp;B suppliers and local brands looking for a vending shelf can write in too.
               </p>
               <p className="mt-4 text-[14px] font-normal leading-[1.43] tracking-[-0.015em] text-[#7a7a7a]">
                 Prefer direct chat?{" "}
