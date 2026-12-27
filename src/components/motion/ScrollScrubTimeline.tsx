@@ -31,7 +31,7 @@ interface StageGraphicProps {
 function StepArchitecturalStage({ activeIndex, isDark }: StageGraphicProps) {
   const accent = isDark ? "#2997ff" : "#0066cc";
   const ink = isDark ? "#ffffff" : "#1d1d1f";
-  const muted = isDark ? "#cccccc" : "#7a7a7a";
+  const muted = isDark ? "#cccccc" : "#6e6e73";
   const surface = isDark ? "#1d1d1f" : "#ffffff";
   const subSurface = isDark ? "#272729" : "#f5f5f7";
   const hairline = isDark ? "rgba(255,255,255,0.14)" : "#e0e0e0";
@@ -47,7 +47,7 @@ function StepArchitecturalStage({ activeIndex, isDark }: StageGraphicProps) {
       }`}
     >
       <div className="mb-3 flex items-center justify-between text-[12px] font-normal tracking-[-0.01em]">
-        <span className={isDark ? "text-[#cccccc]" : "text-[#7a7a7a]"}>
+        <span className={isDark ? "text-[#cccccc]" : "text-[#6e6e73]"}>
           How it rolls out
         </span>
         <span
@@ -624,7 +624,7 @@ export function ScrollScrubTimeline({
   const accentBg = isDark ? "bg-[#2997ff]" : "bg-[#0066cc]";
   const primaryText = isDark ? "text-[#ffffff]" : "text-[#1d1d1f]";
   const secondaryText = isDark ? "text-[#cccccc]" : "text-[#333333]";
-  const mutedText = isDark ? "text-[#cccccc]/70" : "text-[#7a7a7a]";
+  const mutedText = isDark ? "text-[#cccccc]" : "text-[#6e6e73]";
   const trackBg = isDark ? "bg-white/[0.12]" : "bg-[#e0e0e0]";
 
   return (

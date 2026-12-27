@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useMemo, useState } from "react";
 import {
   quizSiteTypeValue,
@@ -418,43 +419,13 @@ export function SiteFitQuiz() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <a
-              href={site.docs.overview.href}
-              download={site.docs.overview.filename}
-              className="group flex min-h-[72px] flex-col justify-between rounded-[12px] border border-[#e0e0e0] bg-[#f5f5f7] p-4 transition-[transform,border-color] duration-150 hover:border-[#0071e3] active:scale-95 focus-visible:outline-2 focus-visible:outline-[#0071e3] focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100"
-            >
-              <div>
-                <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.015em] text-[#1d1d1f]">
-                  One-page overview
-                </p>
-                <p className="mt-0.5 text-[12px] font-normal leading-[1.3] text-[#6e6e73]">
-                  PDF · Trial and placement summary
-                </p>
-              </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-[#0066cc] group-hover:underline">
-                Download overview <span aria-hidden="true">→</span>
-              </span>
-            </a>
-
-            <a
-              href={site.docs.menu.href}
-              download={site.docs.menu.filename}
-              className="group flex min-h-[72px] flex-col justify-between rounded-[12px] border border-[#e0e0e0] bg-[#f5f5f7] p-4 transition-[transform,border-color] duration-150 hover:border-[#0071e3] active:scale-95 focus-visible:outline-2 focus-visible:outline-[#0071e3] focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:active:scale-100"
-            >
-              <div>
-                <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.015em] text-[#1d1d1f]">
-                  Sample menu preview
-                </p>
-                <p className="mt-0.5 text-[12px] font-normal leading-[1.3] text-[#6e6e73]">
-                  PDF · Sample snacks and chilled drinks
-                </p>
-              </div>
-              <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-[#0066cc] group-hover:underline">
-                Download menu <span aria-hidden="true">→</span>
-              </span>
-            </a>
-          </div>
+          <p className="text-[17px] font-normal leading-[1.47] tracking-[-0.015em] text-[#333333]">
+            You can download the overview and sample menu from the{" "}
+            <Link href="/#assets" className="apple-link">
+              homepage downloads
+            </Link>
+            .
+          </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <a href="#book-walk" className={PRIMARY_BTN_CLASS}>

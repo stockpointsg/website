@@ -23,7 +23,9 @@ import {
 } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Snack and drink vending, free trial in Singapore",
+  title: {
+    absolute: "Free Vending Machine Trial in Singapore | StockPoint",
+  },
   description: site.description,
   keywords: [
     "snack and drink vending Singapore",
@@ -90,7 +92,7 @@ export default function HomePage() {
       <StickyHeroStage
         eyebrow={site.tagline}
         headline="A vending machine for your site, with zero setup cost."
-        subheadline="Snacks and chilled drinks, with cashless checkout. We curate each machine with the site, and can add everyday essentials or specialty items where they help. We install, restock and maintain it, and the free trial covers utilities. For qualifying sites in Singapore."
+        subheadline="Snacks and chilled drinks, with cashless checkout. We install, restock and maintain the machine, and the free trial covers utilities for qualifying sites in Singapore."
         primaryCta={{ label: "Request a free trial", href: "#contact" }}
         secondaryCta={{
           label: "Book a site visit",
@@ -256,31 +258,19 @@ export default function HomePage() {
       {/* 7. Sample Menu Spec Sheet (#menu, #ffffff) */}
       <section id="menu" className="apple-tile-light py-20 sm:py-24 lg:py-28">
         <div className="apple-container-wide">
-          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
-                Snacks and chilled drinks
-              </p>
-              <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
-                Sample menu preview
-              </h2>
-              <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
-                Each machine starts with snacks and chilled drinks. We curate
-                the mix with the site, and can add daily necessities or
-                venue-specific items if that is what residents, members,
-                students or staff actually need. If your site needs a nut-free
-                mix, we can talk that through.
-              </p>
-            </div>
-            <div className="shrink-0">
-              <a
-                href={site.docs.menu.href}
-                className="apple-btn-primary"
-                download={site.docs.menu.filename}
-              >
-                {site.docs.menu.label} (PDF)
-              </a>
-            </div>
+          <div className="max-w-2xl">
+            <p className="text-[14px] font-semibold leading-[1.29] tracking-[-0.016em] text-[#0066cc]">
+              Snacks and chilled drinks
+            </p>
+            <h2 className="apple-display-lg mt-2 text-[#1d1d1f]">
+              Sample menu preview
+            </h2>
+            <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
+              Each machine starts with snacks and chilled drinks. We curate
+              the mix with the site, and can add daily necessities or
+              venue-specific items if that is what residents, members,
+              students or staff actually need.
+            </p>
           </div>
 
           <div className="mt-12 grid gap-10 md:grid-cols-2 md:gap-12">
@@ -342,12 +332,17 @@ export default function HomePage() {
             </h2>
             <p className="mt-3 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333] sm:text-[19px]">
               Snacks and chilled drinks stay at the centre of every machine.
-              For some sites, we can also stock everyday essentials, items
-              that match the venue, or products from local brands.
+              For some sites, we can also stock everyday essentials or items
+              that match the venue. Local brands looking for a physical shelf
+              can read more on the{" "}
+              <Link href="/brands" className="apple-link">
+                brands page
+              </Link>
+              .
             </p>
           </div>
 
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-5 sm:grid-cols-2">
             {beyondRange.map((item, index) => (
               <RevealOnScroll
                 key={item.title}
@@ -367,15 +362,6 @@ export default function HomePage() {
                   <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
                     {item.copy}
                   </p>
-                  {"cta" in item && item.cta ? (
-                    <a
-                      href={item.cta.href}
-                      className="apple-link mt-5 inline-flex min-h-[44px] items-center gap-1 text-[17px] font-normal leading-[1.24] tracking-[-0.022em]"
-                    >
-                      <span>{item.cta.label}</span>
-                      <span aria-hidden="true">›</span>
-                    </a>
-                  ) : null}
                 </article>
               </RevealOnScroll>
             ))}
@@ -442,8 +428,7 @@ export default function HomePage() {
                   <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#cccccc]">
                     A sample of the snacks and chilled drinks we stock,
                     including less-sugar picks. The live mix for each site can
-                    go further. If your site needs a nut-free mix, we can talk
-                    that through.
+                    go further.
                   </p>
                 </div>
                 <div className="mt-6">
@@ -511,10 +496,12 @@ export default function HomePage() {
               Request a free trial
             </h2>
             <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
-              Tell us about your site and we’ll get in touch. F&amp;B suppliers
-              and local e-commerce or DTC brands looking for a physical
-              vending channel are welcome too. You can also message us on
-              WhatsApp, or email{" "}
+              Tell us about your site and we’ll get in touch. Local brands
+              looking for a physical shelf can also visit the{" "}
+              <Link href="/brands" className="apple-link">
+                brands page
+              </Link>
+              . You can also message us on WhatsApp, or email{" "}
               <a href={`mailto:${site.email}`} className="apple-link">
                 {site.email}
               </a>
@@ -537,13 +524,13 @@ export default function HomePage() {
 
             <dl className="mt-10 space-y-3.5 border-t border-[#e0e0e0] pt-6 text-[14px] leading-[1.43] tracking-[-0.015em]">
               <div className="flex justify-between gap-4">
-                <dt className="font-normal text-[#7a7a7a]">Company</dt>
+                <dt className="font-normal text-[#6e6e73]">Company</dt>
                 <dd className="font-semibold text-[#1d1d1f]">
                   {site.legalName}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="font-normal text-[#7a7a7a]">Location</dt>
+                <dt className="font-normal text-[#6e6e73]">Location</dt>
                 <dd className="font-semibold text-[#1d1d1f]">Singapore</dd>
               </div>
             </dl>

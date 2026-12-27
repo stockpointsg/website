@@ -26,12 +26,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!segment) return {};
 
   return {
-    title: segment.metaTitle,
-    description: segment.blurb,
+    title: {
+      absolute: `${segment.metaTitle} | StockPoint`,
+    },
+    description: segment.metaDescription,
     alternates: { canonical: `/for/${segment.slug}` },
     openGraph: {
-      title: `${segment.headline} · StockPoint`,
-      description: segment.blurb,
+      title: `${segment.metaTitle} | StockPoint`,
+      description: segment.metaDescription,
       url: `${site.url}/for/${segment.slug}`,
     },
   };
@@ -103,13 +105,13 @@ export default async function SegmentLandingPage({ params }: Props) {
                 <figure className="rounded-[18px] border border-white/[0.12] bg-[#1d1d1f] p-4">
                   <div className="apple-product-shadow overflow-hidden rounded-[11px] bg-[#000000]">
                     <Image
-                      src="/brand/stockpoint-mascot.jpg"
-                      alt="StockPoint mascot, a friendly cashless vending machine"
-                      width={1024}
-                      height={1024}
+                      src={site.machineImage}
+                      alt="StockPoint cashless vending machine with snacks and chilled drinks"
+                      width={720}
+                      height={960}
                       priority
                       sizes="(max-width: 768px) 88vw, 340px"
-                      className="block aspect-square w-full object-cover"
+                      className="block aspect-[3/4] w-full object-contain"
                     />
                   </div>
                   <figcaption className="mt-3.5 flex items-center justify-between gap-3 px-0.5 text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
@@ -154,22 +156,6 @@ export default async function SegmentLandingPage({ params }: Props) {
             ))}
           </ul>
 
-          <div className="mt-10 flex flex-wrap items-center gap-3">
-            <a
-              href={site.docs.overview.href}
-              className="apple-btn-primary"
-              download={site.docs.overview.filename}
-            >
-              Download overview
-            </a>
-            <a
-              href={site.docs.menu.href}
-              className="apple-btn-secondary"
-              download={site.docs.menu.filename}
-            >
-              Download menu
-            </a>
-          </div>
         </div>
       </section>
 
@@ -223,9 +209,13 @@ export default async function SegmentLandingPage({ params }: Props) {
                 Request a free trial
               </h2>
               <p className="mt-4 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
-                Tell us about your site and we’ll get in touch with the next steps. F&amp;B suppliers and local brands looking for a vending shelf can write in too.
+                Tell us about your site and we’ll get in touch with the next steps. Local brands looking for a vending shelf can visit the{" "}
+                <Link href="/brands" className="apple-link">
+                  brands page
+                </Link>
+                .
               </p>
-              <p className="mt-4 text-[14px] font-normal leading-[1.43] tracking-[-0.015em] text-[#7a7a7a]">
+              <p className="mt-4 text-[14px] font-normal leading-[1.43] tracking-[-0.015em] text-[#6e6e73]">
                 Prefer direct chat?{" "}
                 <a
                   href={whatsappHref()}

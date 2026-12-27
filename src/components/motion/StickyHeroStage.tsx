@@ -244,7 +244,7 @@ export function StickyHeroStage({
           const start = 0.12 + i * 0.16;
           const end = Math.min(0.88, start + 0.24);
           const pStat = easeOutCubic(rangeProgress(p, start, end));
-          statEl.style.opacity = (0.55 + pStat * 0.45).toFixed(3);
+          statEl.style.opacity = (0.88 + pStat * 0.12).toFixed(3);
           statEl.style.transform = `translate3d(0, ${((1 - pStat) * 4).toFixed(2)}px, 0)`;
         }
         if (scrollCueRef.current) {
@@ -564,7 +564,7 @@ export function StickyHeroStage({
                   statRefs.current[index] = el;
                 }}
                 className="min-w-0 will-change-transform"
-                style={{ opacity: reducedMotion ? 1 : 0.55 }}
+                style={{ opacity: 1 }}
               >
                 <dt className="text-[12px] font-normal leading-[1.3] tracking-[-0.01em] text-[#cccccc]">
                   {item.label}
