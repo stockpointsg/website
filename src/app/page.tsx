@@ -39,6 +39,48 @@ const rolloutSteps = steps.map((step) => ({
   body: step.copy,
 }));
 
+const BEYOND_ICON_PROPS = {
+  "aria-hidden": true,
+  viewBox: "0 0 24 24",
+  className: "mt-0.5 h-5 w-5 shrink-0 text-[#0066cc]",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.75,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+function BeyondRangeIcon({ index }: { index: number }) {
+  if (index === 0) {
+    return (
+      <svg {...BEYOND_ICON_PROPS}>
+        <path d="M8 8V7a4 4 0 0 1 8 0v1" />
+        <path d="M6.5 8h11l-.8 12H7.3L6.5 8Z" />
+      </svg>
+    );
+  }
+
+  if (index === 1) {
+    return (
+      <svg {...BEYOND_ICON_PROPS}>
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 4c2.2 2.4 3.4 5.1 3.4 8s-1.2 5.6-3.4 8" />
+        <path d="M12 4c-2.2 2.4-3.4 5.1-3.4 8s1.2 5.6 3.4 8" />
+        <path d="M4.4 9.5h15.2" />
+        <path d="M4.4 14.5h15.2" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg {...BEYOND_ICON_PROPS}>
+      <path d="M4 9.5 12 4l8 5.5" />
+      <path d="M6 10.5V19h12v-8.5" />
+      <path d="M10 19v-5h4v5" />
+    </svg>
+  );
+}
+
 export default function HomePage() {
   return (
     <>
@@ -316,9 +358,12 @@ export default function HomePage() {
                   <p className="text-[12px] font-semibold tabular-nums tracking-[-0.01em] text-[#0066cc]">
                     0{index + 1}
                   </p>
-                  <h3 className="mt-3 text-[21px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#1d1d1f]">
-                    {item.title}
-                  </h3>
+                  <div className="mt-3 flex items-start gap-2.5">
+                    <BeyondRangeIcon index={index} />
+                    <h3 className="text-[21px] font-semibold leading-[1.19] tracking-[-0.015em] text-[#1d1d1f]">
+                      {item.title}
+                    </h3>
+                  </div>
                   <p className="mt-2.5 text-[17px] font-normal leading-[1.47] tracking-[-0.022em] text-[#333333]">
                     {item.copy}
                   </p>
