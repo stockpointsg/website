@@ -90,7 +90,7 @@ const jsonLd = {
       ],
       makesOffer: {
         "@type": "Offer",
-        name: "Free trial of a snack and drink machine",
+        name: "Free trial of a snack and chilled-drink machine",
         description:
           "A free trial for qualifying sites in Singapore, with installation, stocking, restocking, maintenance and utilities included.",
         price: "0",

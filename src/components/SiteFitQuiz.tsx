@@ -592,7 +592,7 @@ export function SiteFitQuiz() {
               id="quiz-message"
               name="message"
               maxLength={3000}
-              placeholder="Placement ideas, menu needs, or timing…"
+              placeholder="Placement ideas, mix needs, or timing…"
               className={`${inputClass(false)} min-h-[112px] resize-y py-3`}
             />
           </div>

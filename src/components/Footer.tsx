@@ -102,7 +102,7 @@ export function Footer() {
 
         <div className="mt-12 border-t border-[#e0e0e0] pt-5 text-[12px] font-normal leading-[1.5] tracking-[-0.12px] text-[#7a7a7a]">
           <p>
-            Questions about placement, power or the menu?{" "}
+            Questions about placement, power or the mix?{" "}
             <a
               href={whatsappHref()}
               target="_blank"
