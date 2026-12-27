@@ -39,12 +39,17 @@ const BEAT_CARDS = [
     num: "03",
     title: "Cashless and fully managed",
     body: "PayNow, cards and mobile wallets. Our Singapore team restocks and maintains it.",
-    targetProgress: 0.97,
+    targetProgress: 0.98,
   },
 ] as const;
 
 const DAMPING_RATE = 10;
 const CONVERGE_EPSILON = 0.00025;
+
+// Normalized frame targets across the 100-frame sequence (indices 0..99)
+const FRAME_SWEEP_END = 40 / 99;
+const FRAME_HOLD_END = 58 / 99;
+const FRAME_DOOR_CLOSED = 76 / 99;
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
@@ -65,51 +70,52 @@ function easeInOutCubic(t: number): number {
 
 interface ChoreographySample {
   frame: CutawayFrameState;
-  pointerProgress: number;
 }
 
 /**
- * Hero choreography:
- * - 0.00 -> 0.04: closed 3/4 hero beat (ONLY Card 01 visible)
- * - 0.04 -> 0.40: glass door opens on the angled machine (Card 02 reveals 0.16 -> 0.30)
- * - 0.36 -> 0.66: subtle sine hoverDrift keeping Beat 02 feeling alive
- * - 0.62 -> 0.86: door closes back to the angled closed machine (Card 03 reveals 0.70 -> 0.84)
- * - 0.82 -> 0.96: #2997ff sealed glass polygon, PayNow/NFC beacon & hairline elbow pointer
+ * 3-beat hero choreography mapped across 100 pre-rendered frames (00..99):
+ * - 0.00 -> 0.04: closed 3/4 hero beat (frame 00, ONLY Card 01 visible)
+ * - 0.04 -> 0.42: Beat 02 unified 1:1 sweep — door opens, turns straight front, & zooms into stock (00 -> 40)
+ * - 0.42 -> 0.62: Beat 02 generous hold with subtle slow creep-in on stocked shelves (40 -> 58)
+ * - 0.62 -> 0.78: Beat 03a front-facing door close IN PLACE with no pull-back (58 -> 76, Card 03 fades in 0.64 -> 0.76)
+ * - 0.78 -> 0.98: Beat 03b pan right & zoom into payment bezel with subtle 8 deg turn (76 -> 99) + pulsing #2997ff NFC beacon
  */
 function computeChoreography(progress: number): ChoreographySample {
   const p = clamp01(progress);
 
-  const openUp = easeInOutCubic(rangeProgress(p, 0.04, 0.4));
-  const closeDown = easeInOutCubic(rangeProgress(p, 0.62, 0.86));
-  const openAmount = openUp * (1 - closeDown);
+  let sequenceProgress = 0;
+  if (p <= 0.04) {
+    sequenceProgress = 0;
+  } else if (p <= 0.42) {
+    const t = easeInOutCubic(rangeProgress(p, 0.04, 0.42));
+    sequenceProgress = t * FRAME_SWEEP_END;
+  } else if (p <= 0.62) {
+    const t = rangeProgress(p, 0.42, 0.62);
+    sequenceProgress = FRAME_SWEEP_END + t * (FRAME_HOLD_END - FRAME_SWEEP_END);
+  } else if (p <= 0.78) {
+    const t = easeInOutCubic(rangeProgress(p, 0.62, 0.78));
+    sequenceProgress = FRAME_HOLD_END + t * (FRAME_DOOR_CLOSED - FRAME_HOLD_END);
+  } else if (p <= 0.98) {
+    const t = easeInOutCubic(rangeProgress(p, 0.78, 0.98));
+    sequenceProgress = FRAME_DOOR_CLOSED + t * (1 - FRAME_DOOR_CLOSED);
+  } else {
+    sequenceProgress = 1;
+  }
 
-  const hoverDrift =
-    p <= 0.36
-      ? -1
-      : p >= 0.66
-        ? 1
-        : Math.sin((rangeProgress(p, 0.36, 0.66) - 0.5) * Math.PI);
-
-  const sealedRim = easeOutCubic(rangeProgress(p, 0.82, 0.93));
-  const paymentBeacon = easeOutCubic(rangeProgress(p, 0.84, 0.95));
-  const pointerProgress = easeOutCubic(rangeProgress(p, 0.85, 0.96));
+  const paymentBeacon = easeOutCubic(rangeProgress(p, 0.86, 0.96));
 
   return {
     frame: {
-      openAmount,
-      hoverDrift,
-      interiorGlow: openAmount,
+      sequenceProgress,
       paymentBeacon,
-      sealedRim,
     },
-    pointerProgress,
   };
 }
 
 /**
- * Pure-black `#000000` Apple keynote hero stage with a pinned 60-frame canvas scrubber:
- * - Desktop (`>=1024px`, motion enabled): left copy, right machine + cards, and bottom 4-stat bar stay pinned across `280vh`.
- * - Mobile (`<1024px`, motion enabled): editorial intro scrolls naturally above a dedicated `260vh` sticky track that pins the machine + appearing message cards cleanly inside `calc(100svh - 52px)`.
+ * Pure-black `#000000` Apple keynote hero stage with a pinned 100-frame canvas scrubber:
+ * - Desktop (`>=1024px`, motion enabled): left copy, right machine + cards, and bottom 4-stat bar stay pinned across `300vh`.
+ * - Mobile (`<1024px`, motion enabled): editorial intro scrolls naturally above a dedicated `280vh` sticky track that pins the cropped machine + appearing message cards cleanly inside `calc(100svh - 52px)`.
  * - Messages 01 -> 02 -> 03 genuinely appear one by one from `opacity: 0` as the user scrolls.
  * - `prefers-reduced-motion: reduce`: zero sticky runways, all 3 cards visible, instant click-to-inspect states.
  */
@@ -127,23 +133,11 @@ export function StickyHeroStage({
   const sectionRef = useRef<HTMLElement>(null);
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const heroCopyRef = useRef<HTMLDivElement>(null);
-  const stageContainerRef = useRef<HTMLDivElement>(null);
   const cutawayRef = useRef<VendingMachineCutawayHandle>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const card3AnchorRef = useRef<HTMLSpanElement>(null);
   const phaseBarRef = useRef<HTMLDivElement>(null);
   const statRefs = useRef<Array<HTMLDivElement | null>>([]);
   const scrollCueRef = useRef<HTMLDivElement>(null);
-
-  // SVG payment hairline pointer refs (measured on un-transformed wrapper anchor so zero reflow during scroll)
-  const pointerGroupRef = useRef<SVGGElement>(null);
-  const pointerPathRef = useRef<SVGPathElement>(null);
-  const pointerStartGlowRef = useRef<SVGCircleElement>(null);
-  const pointerStartDotRef = useRef<SVGCircleElement>(null);
-  const pointerEndDotRef = useRef<SVGCircleElement>(null);
-  const pointerLengthRef = useRef<number>(0);
-  const pointerProgressRef = useRef<number>(0);
-  const pointerNeedsMeasureRef = useRef<boolean>(true);
 
   // Unified rAF damping state refs
   const targetProgressRef = useRef<number>(0);
@@ -151,7 +145,6 @@ export function StickyHeroStage({
   const rafIdRef = useRef<number | null>(null);
   const lastFrameTimeRef = useRef<number>(0);
   const hasPaintedRef = useRef<boolean>(false);
-  const isClosedRef = useRef<boolean>(true);
 
   const [activePhase, setActivePhase] = useState<number>(0);
   const [manualPhase, setManualPhase] = useState<number | null>(null);
@@ -164,119 +157,14 @@ export function StickyHeroStage({
     reducedMotionRef.current = reducedMotion;
   }, [reducedMotion]);
 
-  const applyPointerStyle = useCallback((progress: number) => {
-    const p = clamp01(progress);
-    pointerProgressRef.current = p;
-
-    if (pointerGroupRef.current) {
-      pointerGroupRef.current.style.opacity = p.toFixed(3);
-    }
-    if (pointerPathRef.current) {
-      const len = pointerLengthRef.current;
-      if (len > 0) {
-        pointerPathRef.current.style.strokeDasharray = `${len.toFixed(2)}`;
-        pointerPathRef.current.style.strokeDashoffset = (len * (1 - p)).toFixed(2);
-      }
-    }
-    if (pointerEndDotRef.current) {
-      const dotOpacity = clamp01((p - 0.72) / 0.28);
-      pointerEndDotRef.current.style.opacity = dotOpacity.toFixed(3);
-    }
-  }, []);
-
-  const measurePointer = useCallback(() => {
-    const stageEl = stageContainerRef.current;
-    const readerEl = cutawayRef.current?.getPaymentAnchorElement();
-    const card3El = card3AnchorRef.current;
-    const pathEl = pointerPathRef.current;
-
-    if (!stageEl || !readerEl || !card3El || !pathEl) return;
-
-    const stageRect = stageEl.getBoundingClientRect();
-    if (stageRect.width < 1 || stageRect.height < 1) return;
-
-    const readerRect = readerEl.getBoundingClientRect();
-    const card3Rect = card3El.getBoundingClientRect();
-
-    const x1 = readerRect.left + readerRect.width / 2 - stageRect.left;
-    const y1 = readerRect.top + readerRect.height / 2 - stageRect.top;
-    const x2 = card3Rect.left + card3Rect.width / 2 - stageRect.left;
-    const y2 = card3Rect.top + card3Rect.height / 2 - stageRect.top;
-
-    if (x2 <= x1 + 6) {
-      pathEl.setAttribute("d", "");
-      pointerLengthRef.current = 0;
-      pointerNeedsMeasureRef.current = false;
-      return;
-    }
-
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const elbowX = x1 + Math.max(18, dx * 0.56);
-    const radius = Math.min(
-      10,
-      Math.abs(dy) / 2,
-      Math.max(0, elbowX - x1),
-      Math.max(0, x2 - elbowX)
-    );
-    const signY = dy >= 0 ? 1 : -1;
-
-    const d =
-      Math.abs(dy) < 2 || radius < 1
-        ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`
-        : [
-            `M ${x1.toFixed(1)} ${y1.toFixed(1)}`,
-            `L ${(elbowX - radius).toFixed(1)} ${y1.toFixed(1)}`,
-            `Q ${elbowX.toFixed(1)} ${y1.toFixed(1)} ${elbowX.toFixed(1)} ${(y1 + signY * radius).toFixed(1)}`,
-            `L ${elbowX.toFixed(1)} ${(y2 - signY * radius).toFixed(1)}`,
-            `Q ${elbowX.toFixed(1)} ${y2.toFixed(1)} ${(elbowX + radius).toFixed(1)} ${y2.toFixed(1)}`,
-            `L ${x2.toFixed(1)} ${y2.toFixed(1)}`,
-          ].join(" ");
-
-    pathEl.setAttribute("d", d);
-
-    const cx1 = x1.toFixed(1);
-    const cy1 = y1.toFixed(1);
-    const cx2 = x2.toFixed(1);
-    const cy2 = y2.toFixed(1);
-    if (pointerStartGlowRef.current) {
-      pointerStartGlowRef.current.setAttribute("cx", cx1);
-      pointerStartGlowRef.current.setAttribute("cy", cy1);
-    }
-    if (pointerStartDotRef.current) {
-      pointerStartDotRef.current.setAttribute("cx", cx1);
-      pointerStartDotRef.current.setAttribute("cy", cy1);
-    }
-    if (pointerEndDotRef.current) {
-      pointerEndDotRef.current.setAttribute("cx", cx2);
-      pointerEndDotRef.current.setAttribute("cy", cy2);
-    }
-
-    try {
-      pointerLengthRef.current = pathEl.getTotalLength();
-    } catch {
-      pointerLengthRef.current = Math.hypot(dx, dy);
-    }
-    pointerNeedsMeasureRef.current = false;
-    applyPointerStyle(pointerProgressRef.current);
-  }, [applyPointerStyle]);
-
   const renderProgress = useCallback(
     (progress: number) => {
       const p = clamp01(progress);
       const isReduced = reducedMotionRef.current;
       const isMobile = typeof window !== "undefined" && window.innerWidth < 1024;
-      const { frame, pointerProgress } = computeChoreography(p);
+      const { frame } = computeChoreography(p);
 
       cutawayRef.current?.applyFrame(frame);
-
-      const isClosedNow = frame.openAmount < 0.01;
-      isClosedRef.current = isClosedNow;
-
-      if (isClosedNow && pointerNeedsMeasureRef.current) {
-        measurePointer();
-      }
-      applyPointerStyle(pointerProgress);
 
       if (phaseBarRef.current) {
         const barScale = clamp01(0.08 + p * 0.92);
@@ -306,16 +194,16 @@ export function StickyHeroStage({
         return;
       }
 
-      // Unified one-by-one message reveal (01 immediately visible -> 02 fades in on open -> 03 fades in on close)
-      const c0Open = rangeProgress(p, 0.16, 0.28);
+      // Unified one-by-one message reveal (01 immediately visible -> 02 fades in during sweep -> 03 fades in as door closes)
+      const c0Open = rangeProgress(p, 0.1, 0.22);
       const c0Opacity = 1 - 0.24 * c0Open;
 
-      const c1In = easeOutCubic(rangeProgress(p, 0.16, 0.3));
-      const c1Out = rangeProgress(p, 0.72, 0.84);
+      const c1In = easeOutCubic(rangeProgress(p, 0.1, 0.22));
+      const c1Out = rangeProgress(p, 0.64, 0.76);
       const c1Opacity = c1In * (1 - 0.24 * c1Out);
       const c1Y = (1 - c1In) * 16;
 
-      const c2In = easeOutCubic(rangeProgress(p, 0.7, 0.84));
+      const c2In = easeOutCubic(rangeProgress(p, 0.64, 0.76));
       const c2Opacity = c2In;
       const c2Y = (1 - c2In) * 16;
 
@@ -366,13 +254,13 @@ export function StickyHeroStage({
         }
       }
 
-      const nextPhase = p < 0.18 ? 0 : p < 0.72 ? 1 : 2;
+      const nextPhase = p < 0.14 ? 0 : p < 0.64 ? 1 : 2;
       if (nextPhase !== lastPhaseRef.current) {
         lastPhaseRef.current = nextPhase;
         setActivePhase(nextPhase);
       }
     },
-    [applyPointerStyle, measurePointer, stats.length]
+    [stats.length]
   );
 
   const ensureAnimationLoop = useCallback(() => {
@@ -442,33 +330,10 @@ export function StickyHeroStage({
         manualPhaseRef.current = null;
         setManualPhase(null);
       }
-      pointerNeedsMeasureRef.current = true;
-      if (isClosedRef.current) {
-        measurePointer();
-      }
       syncAndKick();
     };
 
-    const stageEl = stageContainerRef.current;
-    const ro =
-      typeof ResizeObserver !== "undefined" && stageEl
-        ? new ResizeObserver(() => {
-            pointerNeedsMeasureRef.current = true;
-            if (isClosedRef.current) {
-              measurePointer();
-            }
-          })
-        : null;
-    if (ro && stageEl) {
-      ro.observe(stageEl);
-    }
-
     syncAndKick();
-    const settleTimer = window.setTimeout(() => {
-      if (isClosedRef.current) {
-        measurePointer();
-      }
-    }, 140);
 
     window.addEventListener("scroll", syncAndKick, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
@@ -476,14 +341,12 @@ export function StickyHeroStage({
     return () => {
       window.removeEventListener("scroll", syncAndKick);
       window.removeEventListener("resize", onResize);
-      ro?.disconnect();
-      window.clearTimeout(settleTimer);
       if (rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
         rafIdRef.current = null;
       }
     };
-  }, [ensureAnimationLoop, measurePointer, readScrollTarget, reducedMotion]);
+  }, [ensureAnimationLoop, readScrollTarget, reducedMotion]);
 
   const handleSelectPhase = (index: number) => {
     const beat = BEAT_CARDS[index];
@@ -520,10 +383,10 @@ export function StickyHeroStage({
       ref={sectionRef}
       className="relative overflow-x-clip bg-[#000000] text-[#ffffff]"
     >
-      {/* Single-DOM Responsive 2-Column Layout: desktop pins both columns; mobile scrolls intro above pinned 260vh machine track */}
+      {/* Single-DOM Responsive 2-Column Layout: desktop pins both columns across 300vh; mobile scrolls intro above pinned 280vh machine track */}
       <div
         className={`mx-auto max-w-[1200px] px-[22px] lg:grid lg:grid-cols-[minmax(0,0.76fr)_minmax(0,1.24fr)] lg:gap-8 xl:max-w-[1360px] xl:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)] xl:gap-8 ${
-          reducedMotion ? "py-10 sm:py-14 lg:py-12" : "lg:min-h-[calc(280vh-108px)]"
+          reducedMotion ? "py-10 sm:py-14 lg:py-12" : "lg:min-h-[calc(300vh-108px)]"
         }`}
       >
         {/* Column 1: Editorial Monumental Copy & CTAs (ONE h1) */}
@@ -578,20 +441,17 @@ export function StickyHeroStage({
         {/* Column 2: Pinned Vending Machine + One-by-One Message Reveal Track */}
         <div
           ref={mobileTrackRef}
-          className={reducedMotion ? "relative" : "relative min-h-[260vh] lg:min-h-0"}
+          className={reducedMotion ? "relative" : "relative min-h-[280vh] lg:min-h-0"}
         >
           <div
             className={
               reducedMotion
                 ? "relative"
-                : "sticky top-[52px] flex h-[calc(100svh-52px)] flex-col justify-center py-2 lg:h-[calc(100vh-160px)] lg:py-0"
+                : "sticky top-[52px] flex h-[calc(100svh-52px)] flex-col justify-center py-1 sm:py-2 lg:h-[calc(100vh-160px)] lg:py-0"
             }
           >
-            <div
-              ref={stageContainerRef}
-              className="relative grid min-w-0 items-center gap-3 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,0.72fr)] xl:gap-5"
-            >
-              {/* Left Sub-Column: Pinned 3/4 Vending Machine (stays fixed on screen while scrolling) */}
+            <div className="relative grid min-w-0 items-center gap-1.5 sm:grid-cols-[minmax(0,1.16fr)_minmax(0,0.84fr)] sm:gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,0.72fr)] xl:gap-5">
+              {/* Left Sub-Column: Pinned Vending Machine */}
               <div className="relative z-10 min-w-0 overflow-visible">
                 <VendingMachineCutaway ref={cutawayRef} />
               </div>
@@ -605,15 +465,6 @@ export function StickyHeroStage({
                   const isClickableInitially = reducedMotion || idx === 0;
                   return (
                     <div key={beat.num} className="relative">
-                      {/* Un-transformed anchor wrapper so SVG elbow pointer stays dead-center with zero scroll reflow */}
-                      {idx === 2 ? (
-                        <span
-                          ref={card3AnchorRef}
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -left-[1px] top-1/2 h-0 w-0 -translate-y-1/2"
-                        />
-                      ) : null}
-
                       <button
                         ref={(el) => {
                           cardRefs.current[idx] = el;
@@ -693,39 +544,6 @@ export function StickyHeroStage({
                   </div>
                 </div>
               </div>
-
-              {/* Dynamic ResizeObserver-aligned SVG Payment Hairline Pointer (sm+) */}
-              <svg
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-20 hidden h-full w-full overflow-visible sm:block"
-              >
-                <g ref={pointerGroupRef} style={{ opacity: 0 }}>
-                  <circle
-                    ref={pointerStartGlowRef}
-                    r="8"
-                    fill="rgba(41,151,255,0.18)"
-                  />
-                  <path
-                    ref={pointerPathRef}
-                    fill="none"
-                    stroke="#2997ff"
-                    strokeWidth="1.25"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <circle
-                    ref={pointerStartDotRef}
-                    r="3.5"
-                    fill="#2997ff"
-                  />
-                  <circle
-                    ref={pointerEndDotRef}
-                    r="3"
-                    fill="#2997ff"
-                    style={{ opacity: 0 }}
-                  />
-                </g>
-              </svg>
             </div>
           </div>
         </div>
