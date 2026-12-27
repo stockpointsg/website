@@ -7,16 +7,12 @@ import {
 } from "./vendingGeometry";
 
 export interface CutawayFrameState {
-  openAmount: number; // 0..1 door swing + subtle camera orbit
-  hoverDrift: number; // -1..1 subtle alive float while open
-  interiorGlow: number; // 0..1 studio ambient halo intensity
+  sequenceProgress: number; // 0..1 across full 3-beat 100-frame sequence
   paymentBeacon: number; // 0..1 pulsing #2997ff PayNow/NFC beacon intensity
-  sealedRim: number; // 0..1 subtle closed-state #2997ff accent boost
 }
 
 export interface VendingMachineCutawayHandle {
   applyFrame: (state: CutawayFrameState) => void;
-  getPaymentAnchorElement: () => HTMLDivElement | null;
 }
 
 export interface VendingMachineCutawayProps {
@@ -36,18 +32,19 @@ function buildLoadOrder(total: number): number[] {
       order.push(idx);
     }
   };
-  push(0);
-  push(total - 1);
-  for (let i = 0; i < total; i += 6) push(i);
+  // Prioritize key beat frames first for instant interactive feel
+  for (const key of [0, 20, 40, 58, 76, total - 1]) push(key);
+  for (let i = 0; i < total; i += 5) push(i);
   for (let i = 0; i < total; i += 1) push(i);
   return order;
 }
 
 /**
- * Zero-dependency 60fps photorealistic Cycles WebP sequence scrubber (`public/vending/frames/frame-XX.webp`):
+ * Zero-dependency 100-frame WebP sequence scrubber (`public/vending/frames/frame-XX.webp`):
  * - Instant-paint `frame-00.webp` poster renders immediately on SSR/FCP (zero CLS).
- * - Progressively preloads all 60 Cycles frames (keyframe-first, then fills in remaining frames).
- * - Draws exact (or nearest loaded) frame onto a HiDPI `<canvas>` inside `applyFrame()` with zero React re-renders.
+ * - Progressively preloads all 100 frames (key beat frames first, then stride-5, then fill).
+ * - Draws exact (or nearest loaded) frame onto a `<canvas>` inside `applyFrame()` with zero React re-renders.
+ * - Dynamically tracks the pulsing #2997ff NFC beacon via interpolated `world_to_camera_view` coordinates.
  */
 export const VendingMachineCutaway = forwardRef<
   VendingMachineCutawayHandle,
@@ -55,7 +52,6 @@ export const VendingMachineCutaway = forwardRef<
 >(function VendingMachineCutaway({ className = "" }, ref) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const posterRef = useRef<HTMLImageElement>(null);
-  const paymentAnchorRef = useRef<HTMLDivElement>(null);
   const beaconWrapRef = useRef<HTMLDivElement>(null);
 
   const imagesRef = useRef<Array<HTMLImageElement | null>>([]);
@@ -64,7 +60,7 @@ export const VendingMachineCutaway = forwardRef<
   const drawnIdxRef = useRef<number>(-1);
   const posterHiddenRef = useRef<boolean>(false);
 
-  const { width, height, paymentReaderAnchor } = VENDING_GEOMETRY;
+  const { width, height, paymentReaderAnchor, nfcAnchors } = VENDING_GEOMETRY;
   const totalFrames = VENDING_FRAMES.count;
 
   const findNearestLoaded = (desired: number): number => {
@@ -103,28 +99,31 @@ export const VendingMachineCutaway = forwardRef<
 
   useImperativeHandle(ref, () => ({
     applyFrame(state: CutawayFrameState) {
-      const open = clamp01(state.openAmount);
-      const drift = Math.min(1, Math.max(-1, state.hoverDrift));
+      const seq = clamp01(state.sequenceProgress);
       const beacon = clamp01(state.paymentBeacon);
 
-      const scrub = clamp01(open + drift * 0.02 * open);
-      const frameIdx = Math.min(
-        totalFrames - 1,
-        Math.max(0, Math.round(scrub * (totalFrames - 1)))
-      );
+      const exactIdx = seq * (totalFrames - 1);
+      const frameIdx = Math.min(totalFrames - 1, Math.max(0, Math.round(exactIdx)));
       targetIdxRef.current = frameIdx;
       drawFrameIndex(frameIdx);
 
       if (beaconWrapRef.current) {
+        const lo = Math.min(nfcAnchors.length - 1, Math.max(0, Math.floor(exactIdx)));
+        const hi = Math.min(nfcAnchors.length - 1, Math.max(0, Math.ceil(exactIdx)));
+        const frac = exactIdx - lo;
+        const p0 = nfcAnchors[lo] ?? paymentReaderAnchor;
+        const p1 = nfcAnchors[hi] ?? p0;
+        const bx = p0.x + (p1.x - p0.x) * frac;
+        const by = p0.y + (p1.y - p0.y) * frac;
+
+        beaconWrapRef.current.style.left = `${bx.toFixed(2)}%`;
+        beaconWrapRef.current.style.top = `${by.toFixed(2)}%`;
         beaconWrapRef.current.style.opacity = beacon.toFixed(3);
         beaconWrapRef.current.style.transform = `translate(-50%, -50%) scale(${(
           0.72 +
           beacon * 0.28
         ).toFixed(3)})`;
       }
-    },
-    getPaymentAnchorElement() {
-      return paymentAnchorRef.current;
     },
   }));
 
@@ -182,73 +181,67 @@ export const VendingMachineCutaway = forwardRef<
     <div
       className={`relative mx-auto flex w-full items-center justify-center overflow-visible select-none ${className}`}
     >
-      {/* Aspect-locked 3:4 studio frame. Sized so the 720px source stays readable. */}
-      <div
-        className="vending-cutaway-frame relative mx-auto w-full overflow-visible"
-        style={{
-          aspectRatio: `${width} / ${height}`,
-        }}
-      >
-        {/* Instant-paint poster (frame-00.webp) shown immediately before canvas hydrates */}
-        {/* eslint-disable @next/next/no-img-element */}
-        <img
-          ref={posterRef}
-          src={VENDING_FRAMES.getFrameSrc(0)}
-          alt="StockPoint cashless snack and drink machine"
-          width={width}
-          height={height}
-          loading="eager"
-          decoding="async"
-          draggable={false}
-          className="pointer-events-none relative h-full w-full object-contain will-change-[opacity]"
-          style={{ opacity: 1 }}
-        />
-        {/* eslint-enable @next/next/no-img-element */}
-
-        {/* 60fps Cycles WebP frame sequence canvas */}
-        <canvas
-          ref={canvasRef}
-          width={width}
-          height={height}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full will-change-[opacity]"
-          style={{ opacity: 0 }}
-        />
-
-        {/* Exact projected PayNow/NFC payment reader anchor & pulsing #2997ff beacon */}
+      {/* Outer viewport clips dead top/bottom black padding on mobile only; desktop stays full 3:4 uncropped */}
+      <div className="vending-cutaway-frame relative mx-auto w-full">
+        {/* Inner exact 3:4 coordinate stage keeps poster, canvas, and NFC beacon pixel-locked */}
         <div
-          ref={paymentAnchorRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute h-0 w-0"
+          className="vending-cutaway-stage relative w-full"
           style={{
-            left: `${paymentReaderAnchor.x}%`,
-            top: `${paymentReaderAnchor.y}%`,
-          }}
-        />
-        <div
-          ref={beaconWrapRef}
-          aria-hidden="true"
-          className="pointer-events-none absolute h-8 w-8 will-change-[transform,opacity]"
-          style={{
-            left: `${paymentReaderAnchor.x}%`,
-            top: `${paymentReaderAnchor.y}%`,
-            transform: "translate(-50%, -50%) scale(0.72)",
-            opacity: 0,
+            aspectRatio: `${width} / ${height}`,
           }}
         >
-          <span className="absolute inset-0 rounded-full border border-[#2997ff]/75 bg-[#2997ff]/15 motion-safe:animate-ping" />
-          <span
-            className="absolute inset-[5px] rounded-full border-[1.5px] border-[#2997ff]"
-            style={{
-              boxShadow: "0 0 14px rgba(41,151,255,0.85)",
-            }}
+          {/* Instant-paint poster (frame-00.webp) shown immediately before canvas hydrates */}
+          {/* eslint-disable @next/next/no-img-element */}
+          <img
+            ref={posterRef}
+            src={VENDING_FRAMES.getFrameSrc(0)}
+            alt="StockPoint cashless snack and drink machine"
+            width={width}
+            height={height}
+            loading="eager"
+            decoding="async"
+            draggable={false}
+            className="pointer-events-none relative h-full w-full object-contain will-change-[opacity]"
+            style={{ opacity: 1 }}
           />
-          <span
-            className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2997ff]"
-            style={{
-              boxShadow: "0 0 8px rgba(255,255,255,0.92)",
-            }}
+          {/* eslint-enable @next/next/no-img-element */}
+
+          {/* 100-frame WebP sequence canvas */}
+          <canvas
+            ref={canvasRef}
+            width={width}
+            height={height}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full will-change-[opacity]"
+            style={{ opacity: 0 }}
           />
+
+          {/* Pulsing #2997ff PayNow/NFC beacon tracked dynamically to the reader */}
+          <div
+            ref={beaconWrapRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute h-8 w-8 will-change-[left,top,transform,opacity]"
+            style={{
+              left: `${paymentReaderAnchor.x}%`,
+              top: `${paymentReaderAnchor.y}%`,
+              transform: "translate(-50%, -50%) scale(0.72)",
+              opacity: 0,
+            }}
+          >
+            <span className="absolute inset-0 rounded-full border border-[#2997ff]/75 bg-[#2997ff]/15 motion-safe:animate-ping" />
+            <span
+              className="absolute inset-[5px] rounded-full border-[1.5px] border-[#2997ff]"
+              style={{
+                boxShadow: "0 0 14px rgba(41,151,255,0.85)",
+              }}
+            />
+            <span
+              className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2997ff]"
+              style={{
+                boxShadow: "0 0 8px rgba(255,255,255,0.92)",
+              }}
+            />
+          </div>
         </div>
       </div>
     </div>
